@@ -1,6 +1,7 @@
 extends RigidBody3D
 
 # SI units, front axle first, left then right.
+const Surface = preload("res://surface.gd")
 const SPECS = [
 	{kg=1060., torque=153., front=1., length=4.02, width=1.76, wb=2.49, bias=.59, radius=.31, height=.64, color="59b9c9", final_drive=4.1},
 	{kg=1390., torque=382., front=0., length=4.53, width=1.89, wb=2.72, bias=.51, radius=.33, height=.60, color="ff5022", final_drive=3.72},
@@ -40,6 +41,8 @@ var marks: Array[Node3D] = []
 var mark_index := 0
 var rubber: StandardMaterial3D
 var smoke: CPUParticles3D
+var dust: Array[CPUParticles3D] = []
+var loose := PackedFloat32Array([0.,0.,0.,0.])
 var contact_shadow: MeshInstance3D
 
 func _ready():
@@ -79,6 +82,7 @@ func park(at: Vector3, heading: float):
 	angular_velocity = Vector3.ZERO
 	previous = Vector3.ZERO
 	spin.fill(0.)
+	loose.fill(0.)
 	gear = 1
 	rpm = 850.
 	shift = 0.
@@ -153,12 +157,14 @@ func _physics_process(dt: float):
 	for i in 4:
 		_contact(i,drive,speed,dt)
 	apply_central_force(-v*(.46*v.length()+minf(125.,mass*.12/maxf(1.,v.length()))))
-	dirt = minf(1.,dirt+dt*v.length()*.00033)
+	var soil := .25*(loose[0]+loose[1]+loose[2]+loose[3])
+	dirt = minf(1.,dirt+dt*v.length()*(.00033+soil*(.004 if wet else .002)))
 	condition[3] = maxf(0.,condition[3]-skid*dt*.16)
 	if braking: condition[4] = maxf(0.,condition[4]-absf(speed)*dt*.002)
 	if rpm>6100: condition[0] = maxf(0.,condition[0]-.05*dt)
 
 func _contact(i: int, drive: float, speed: float, dt: float):
+	loose[i] = 0.
 	var ray := rays[i]
 	var wheel := wheels[i]
 	var front := i<2
@@ -184,8 +190,16 @@ func _contact(i: int, drive: float, speed: float, dt: float):
 	var side := f.cross(n)
 	var u := vel.dot(f)
 	var w := vel.dot(side)
-	var mu: float = (.94 if wet else 1.11)*(1.+mods[1]*.16)*(.59+.0041*condition[3])
-	if ray.get_collider() is Node and ray.get_collider().is_in_group("gravel"): mu *= .65
+	var ground := ray.get_collider()
+	var gravel := 0.
+	var crossing := 0.
+	if ground is Node and ground.is_in_group("pavement"):
+		gravel = Surface.gravel_at(pt)
+		crossing = Surface.crossing_at(pt)
+	elif ground is Node and ground.is_in_group("gravel"):
+		gravel = 1.
+	if load>0.: loose[i] = gravel
+	var mu: float = Surface.friction(wet,gravel,crossing)*(1.+mods[1]*.16)*(.59+.0041*condition[3])
 	var peak := load*mu
 	var t: float = drive*.5*(spec.front if front else 1.-spec.front)
 	if assists and absf(steer)<.32 and !handbrake:
@@ -210,7 +224,7 @@ func _contact(i: int, drive: float, speed: float, dt: float):
 	wheel.get_child(0).rotate_x(-spin[i]*dt)
 	if absf(speed)>3 and (absf(alpha)>.21 or absf(spin[i]*r-u)>4.):
 		skid = 1.
-		if Engine.get_physics_frames()%3==0: _mark(pt,f)
+		if gravel<.5 and Engine.get_physics_frames()%3==0: _mark(pt,f)
 
 func _mat(c: String, metal:=0., emission:=0.) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -401,6 +415,27 @@ func _build():
 	mist.albedo_texture = texture
 	puff.material = mist
 	smoke.mesh = puff
+	var dust_mesh := QuadMesh.new()
+	dust_mesh.size = Vector2(1.42,1.42)
+	var sand := mist.duplicate() as StandardMaterial3D
+	sand.albedo_color = Color("cda67b70")
+	dust_mesh.material = sand
+	for i in [2,3]:
+		var trail := CPUParticles3D.new()
+		trail.emitting = false
+		trail.mesh = dust_mesh
+		trail.amount = 18
+		trail.lifetime = .79
+		trail.direction = Vector3.UP
+		trail.spread = 66.
+		trail.gravity = Vector3.UP*.43
+		trail.initial_velocity_min = .48
+		trail.initial_velocity_max = 1.45
+		trail.color_ramp = Gradient.new()
+		trail.color_ramp.colors = PackedColorArray([Color.WHITE, Color.TRANSPARENT])
+		trail.position = Vector3(rays[i].position.x,-y+.11,rays[i].position.z)
+		add_child(trail)
+		dust.append(trail)
 	_batch(self)
 	_batch(nose)
 	for pivot in wheels: _batch(pivot.get_child(0))
@@ -427,7 +462,9 @@ func _process(_dt):
 	stop.emission_energy_multiplier = 6. if braking or handbrake else 1.55
 	for i in 2:
 		blink[i].emission_energy_multiplier = 4. if steer*(2*i-1)>.55 and Time.get_ticks_msec()%700<360 else 0.
-	smoke.emitting = skid>.1
+	smoke.emitting = skid>.1 and loose[2]+loose[3]<1.
+	for i in 2:
+		dust[i].emitting = !wet and loose[i+2]>.35 and linear_velocity.length_squared()>8.
 	_finish()
 
 # Combine fixed detail per material in each independently moving module.

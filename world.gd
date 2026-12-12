@@ -62,6 +62,7 @@ func solid(x,y,z,w,h,d):
 	add_child(body)
 	body.position=Vector3(x,y,z)
 	shape(body,Vector3(w,h,d))
+	return body
 
 func label(t,x,y,z,c,size=0.012,angle=0.0):
 	var l=Label3D.new()
@@ -133,7 +134,7 @@ func lamp(x,z,c):
 	box(x,5.48,z,1.49,.12,.5,c,true)
 
 func roads():
-	solid(0,-.3,-16,428,.6,428)
+	solid(0,-.3,-16,428,.6,428).add_to_group("pavement")
 	var mesh=MeshInstance3D.new()
 	mesh.mesh=PlaneMesh.new()
 	mesh.mesh.size=Vector2(428,428)
@@ -145,6 +146,9 @@ func roads():
 	noise.noise.frequency=.085
 	noise.seamless=true
 	street.set_shader_parameter("grain",noise)
+	var yard=preload("res://surface.gd").YARD
+	var center=yard.get_center()
+	street.set_shader_parameter("yard",Vector4(center.x,center.y,yard.size.x*.5,yard.size.y*.5))
 	mesh.material_override=street
 	for i in range(-2,3):
 		for j in range(-2,3):
@@ -403,16 +407,75 @@ func fracture(other,body):
 			group.reparent(b,false)
 			get_tree().create_timer(7).timeout.connect(b.queue_free)
 
-func district():
-	forecourt()
-	drift_pad()
-	petrol()
+func salvage_yard():
 	building(-55,-86,42,14,8,"865342","TIDE   /   SALVAGE")
 	for i in 7:prop(-70+4*i,-27,7)
 	for i in 6:
 		for j in 3:
 			prop(-69+i*6,-50-j*4,[2,3,5][j])
 		container(-72+19*(i%3),-33-4*floor(i/3.),0,"a65935")
+	# Leave the lanes between the gate, crate rows and salvage office clear.
+	for i in 4:
+		wreck_stack(-17,-52-i*3.3,1+i%3,i)
+	wreck_stack(-64,-60,2,2)
+	wreck_stack(-56,-60,3,1)
+	start(-45,-61)
+	lamp(-30,-14,GOLD)
+	lamp(3,-14,GOLD)
+	lamp(-12,14,GOLD)
+	lamp(28,14,GOLD)
+	for i in 6:
+		for side in [-1,1]:
+			box(-24+i*6+side*2,.03,6,.12,.02,12,"bb9452")
+			box(-24+i*6+side*1.6,.03,12,.9,.02,.1,"bb9452")
+	flush()
+	# The gantry spans the entry. Only its legs obstruct vehicles.
+	start(-26,-32)
+	for side in [-1,1]:
+		var x=side*5.8
+		solid(-26+x,2.7,-32,.96,5.4,1.8)
+		box(x,.38,0,.96,.76,1.8,IRON)
+		box(x,3,0,.64,5.35,.72,"a84c2b")
+		box(x,3,0,.19,5.35,.8,"522f23")
+		for i in 5:box(x,.2+i*.33,0,1,.14,1.85 if i<2 else .81,GOLD)
+		box(x,5.9,0,.21,.24,.21,RED,true)
+		box(0,5.7,side*.54,13.2,.11,.08,GOLD,true)
+		label("TIDE    /    SALVAGE",0,5.04,side*.55,GOLD,.015,PI if side<0 else 0)
+	box(0,5,0,13,1.43,1,IRON)
+	box(0,4.27,0,12,.08,.54,"ffe493",true)
+	lamps.append([Vector3(-26,4.1,-32),Color("ffb259")])
+	flush()
+	blocks.append([group,AABB(Vector3(-32.5,4.22,-32.6),Vector3(13,1.7,1.2))])
+
+func wreck_stack(x,z,count,variant):
+	start(x,z)
+	var rust=["a54a28","3a675f","baa15f","5c342e"]
+	for level in count:
+		var y=.42+level*1.14
+		var c=rust[(variant+level)%4]
+		var offset=.22 if level%2 else -.22
+		box(offset,y,0,4.64,.72,1.84,c)
+		box(offset,y+.06,0,4.71,.15,1.88,"503b31")
+		box(offset+.22,y+.45,0,2.42,.43,1.68,"1f2c32")
+		box(offset+.22,y+.71,0,2.36,.1,1.68,c)
+		box(offset-1.68,y+.36,0,1.2,.05,1.48,IRON)
+		for s in [-1,1]:
+			box(offset-1.7,y+.45,s*.49,.3,.16,.31,"4a4646")
+			for a in [-1,1]:
+				box(offset+.22+a*1.07,y+.52,s*.81,.18,.39,.09,c)
+				box(offset+a*1.5,y-.1,s*.92,.66,.47,.12,"242125")
+				box(offset+a*1.5,y-.1,s*.99,.28,.26,.05,"826653")
+			box(offset+.3,y+.55,s*.84,.12,.3,.08,c)
+	flush(70)
+	var h=count*1.14
+	solid(x,h*.5,z,4.95,h,2)
+	blocks.append([group,AABB(Vector3(x-2.5,0,z-1),Vector3(5,h,2))])
+
+func district():
+	forecourt()
+	drift_pad()
+	petrol()
+	salvage_yard()
 	for i in range(-2,2):
 		for j in range(-2,2):
 			if j==0 and i>=-1: continue
@@ -538,6 +601,7 @@ func settings():
 	if night: refresh_lights()
 	else:street.set_shader_parameter("count",0)
 
+var hidden_until={}
 var tick=0
 var signals=[]
 var phase=false
@@ -549,7 +613,14 @@ func _process(_dt):
 	if ray.y>=-.01:return
 	focus=o+ray*(-o.y/ray.y)
 	for b in blocks:
-		b[0].visible=b[1].intersects_segment(o,focus)==null
+		# Protect the actor independently of the velocity-biased look-ahead.
+		# Grow the release volume and hold briefly across small camera reversals.
+		var bounds:AABB=b[1].grow(.72 if b[0].visible else 1.18)
+		if bounds.intersects_segment(o,traffic_center)!=null or bounds.intersects_segment(o,focus)!=null:
+			b[0].visible=false
+			hidden_until[b[0]]=clock+.16
+		elif not b[0].visible and clock>=hidden_until.get(b[0],0.):
+			b[0].visible=true
 	tick+=1
 	if not night or tick%6!=1:return
 	refresh_lights()

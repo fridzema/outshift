@@ -8,3 +8,5 @@ The only authored scene is main.tscn. main.gd assembles and coordinates the sess
 * The camera tracks the active body. A ground ray identifies obstructing building volumes. Garage inspection shifts focus right of the menu. F3 exposes runtime monitors.
 
 Porting to Unity would require recreating the scene builder, shaders, controls, UI, serialization and physics adapters. Carry over the measured handling targets, tuning values, map coordinates, progression rules and regression scenarios. Godot physics and rendering behavior cannot be assumed identical in PhysX and URP.
+
+`dispatch.gd` holds the order catalog and delivery state. The career snapshot stores stable order ID, clean-driving flag and completion count. Dwell time resets on exit or reload. Earlier version 1 slots default to no job. Save operations validate the temporary JSON before replacing either slot and only back up a decodable primary. The shared yard footprint in surface.gd drives wheel friction and the pavement shader.

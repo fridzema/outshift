@@ -1,5 +1,6 @@
 shader_type spatial;
 varying vec3 world;
+uniform vec4 yard;
 uniform float wet = 1.;
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 uniform vec3 lights[6];
@@ -30,7 +31,23 @@ void fragment() {
 	ROUGHNESS = mix(.84,.24+.19*grit+.18*walk,wet)-.13*water;
 	METALLIC = .12*wet;
 	vec2 ripple = vec2(grit-.5,texture(grain,p.yx*.113).r-.5);
-	NORMAL = normalize(NORMAL+vec3(ripple,0.)*(.09-.055*water));
+	// Match the apron blend in surface.gd. Rust dust, loose chips and paired
+	// wheel ruts distinguish the yard even under the blue night lighting.
+	vec2 edge = abs(p-yard.xy)-yard.zw;
+	float gravel = 1.-smoothstep(-.55,.55,max(edge.x,edge.y));
+	if (gravel > 0.) {
+		float aggregate = texture(grain,p*.31).r;
+		float chips = smoothstep(.5,.7,aggregate+.27*(grit-.5));
+		float path = abs(p.x+26.+.65*sin(.33*p.y));
+		float ruts = 1.-smoothstep(.17,.37,abs(path-.86));
+		vec3 soil = mix(vec3(.24,.16,.11),vec3(.55,.45,.32),patch);
+		soil *= .72+.56*chips+.32*grit-.21*ruts;
+		ALBEDO = mix(ALBEDO,soil*(1.-.24*water),gravel);
+		ROUGHNESS = mix(ROUGHNESS,.91-.33*water,gravel);
+		METALLIC *= 1.-gravel;
+		ripple += vec2(aggregate-.5,grit-.5)*gravel;
+	}
+	NORMAL = normalize(NORMAL+vec3(ripple,0.)*(.09-.055*water+.36*gravel));
 
 	// Mirror each local light below the ground plane. Stretch the glint
 	// along the sightline and break it up where the asphalt is rough.
@@ -44,5 +61,5 @@ void fragment() {
 		float glow = 1./(1.+dot(d*d,vec2(3.8,.22)));
 		shine += tints[i]*glow*glow;
 	}
-	EMISSION = shine*wet*(.22+water)*(.34+grit)*(.71+.29*road);
+	EMISSION = shine*(1.-.84*gravel)*wet*(.22+water)*(.34+grit)*(.71+.29*road);
 }

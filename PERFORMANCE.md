@@ -33,3 +33,7 @@ Run `./run.sh --script route_test.gd` for the default renderer. To compare Metal
 ## Updated district run
 
 With the revised wet-road shader, traffic audio and vehicle contact shading, a rendered Harbor Run on the Apple M5 Pro, OpenGL 4.1 Compatibility, 1280 × 720, Quality at night averaged 59.75 FPS over 3,934 process intervals. The 95th percentile was 17.34 ms and the 99th was 17.89 ms. Six frames exceeded 33.33 ms and the longest took 143.95 ms. See artifacts/mac-route.log. This source run preceded the final near-stop gear change guard. The fixed-clock regression after that change reproduced the same checkpoint times. Capture harness timings include screenshot readback and are unsuitable for benchmarking. No iOS performance data is available.
+
+## Dispatch screen checks on Linux
+
+The 1280 × 720 software OpenGL check with Mesa llvmpipe under dummy X11 reported 465 draws on the order board, 341 on the rainy approach and 312 at the daytime yard. Short fixed-step captures reported 1–2 FPS during concurrent headless testing. These are inspection frames, unsuitable for hardware comparisons. See artifacts/dispatch-render.log. No Apple benchmark was repeated for this revision.

@@ -117,7 +117,23 @@ func actor():return car() if car() else pilot
 func flat():
 	var p=actor().position
 	return Vector2(p.x,p.z)
-func goal():return life.ROUTE[maxi(0,life.gate)]
+func goal():
+	if life.jobs.active:return life.jobs.order().point
+	return life.ROUTE[maxi(0,life.gate)]
+
+func dispatch(id):
+	if not id:
+		life.jobs.cancel()
+		say("Delivery cancelled   /   Parts retained")
+	elif not near_shop() or life.gate>=0:
+		say("Finish the race and return to G")
+	elif life.jobs.accept(id,state.bag):
+		say("Stop at "+life.jobs.order().client+" for 1.5 seconds")
+		ui.menu("")
+		return
+	else:say("Bring the part in your pack")
+	ui.menu("deliveries")
+
 func near_shop():return flat().length()<13
 func selected():return cars[index]
 
@@ -145,6 +161,7 @@ func restore():
 	camera(1.,true)
 
 func seat(k):
+	life.jobs.dwell=0.
 	state.seat=k
 	pilot.visible=k<0
 	pilot.get_child(0).disabled=k>=0
@@ -383,6 +400,9 @@ func action(id):
 			else:say("Stop at G   /   Motor Works")
 		"pack":ui.menu("pack")
 		"race":
+			if life.jobs.active:
+				say("Finish delivery or cancel in Inventory")
+				return
 			if car():
 				life.gate=0 if life.gate<0 else -1
 				life.timer=-3.
@@ -433,6 +453,8 @@ func _physics_process(dt):
 		c.steer=motion.x
 		c.handbrake=pad.brake() or hold
 		life.tick(dt,flat(),c.linear_velocity.length(),c.slip,c.impact)
+		var receipt=life.jobs.tick(dt,flat(),c.linear_velocity.length(),c.impact,life)
+		if receipt:life.result=receipt
 		if c.impact>3:
 			burst(c.position-c.basis.z*1.9,false)
 			audio.hit=.65
@@ -475,7 +497,8 @@ func camera(dt,snap=false):
 	cam.h_offset=randf_range(-shake,shake)
 	shake=move_toward(shake,0,dt)
 	rain.position=p+Vector3.UP*15
-	ring.visible=life.gate>=0
+	ring.visible=life.gate>=0 or life.jobs.active!=""
+	ring.mesh.material.emission=Color("ff9933" if life.jobs.active else "54ffe3")
 	ring.position=Vector3(goal().x,.28,goal().y)
 
 func _process(dt):

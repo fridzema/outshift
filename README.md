@@ -1,10 +1,10 @@
 # OUTSHIFT — Greyhaven District
 
-A native offline driving sandbox for one player. Open `build/OUTSHIFT.app` on this Mac to play. The app includes the runtime. Source builds use **Godot 4.7.2 standard**. Unity 6 and URP remain outstanding. No licensed Unity editor was available.
+A native offline driving sandbox for one player. After a macOS build, open `build/OUTSHIFT.app` to play. The app includes the runtime. Source builds use **Godot 4.7.2 standard**. Unity 6 and URP remain outstanding. No licensed Unity editor was available.
 
 ## Play
 
-For a fresh checkout, put Godot 4.7.2 on PATH and run `./run.sh --headless --import` once to import the icon. Run from this directory on a graphical desktop. The launcher checks `.godot/runtime/Godot.app`, then `/Applications/Godot.app`, then `godot` on PATH.
+For a fresh checkout, put Godot 4.7.2 on PATH and run `./run.sh`. The launcher imports the title icon automatically. Run from this directory on a graphical desktop. The launcher checks `.godot/runtime/Godot.app`, then `/Applications/Godot.app`, then `godot` on PATH.
 
 ```sh
 ./run.sh
@@ -15,6 +15,16 @@ For a fresh checkout, put Godot 4.7.2 on PATH and run `./run.sh --headless --imp
 You can also import project.godot and press F6 with main.tscn open. On Linux the wrapper directs saves to `.godot/local`. **Back that directory up before clearing the import cache.** On macOS Godot uses `~/Library/Application Support/Godot/app_userdata/OUTSHIFT/` even with the wrapper.
 
 Select Enter district for a fresh session or Load to resume. Collect the Board with E. At G, select Parts & craft, make the ECU using the meter, wire, board and bolt, resume and press G again to install the free engine upgrade. Press E near the central coupe. Drive through the gates after pressing R. The countdown lasts three seconds. The map highlights the remaining route and the upper-left display shows the turn at the next gate. Press R again to cancel. D on the map is the drift circle, east and slightly south. Slide above 25.2 km/h and straighten out for 1.5 s to bank at least 20 points. Drive back or press T to tow to an open garage bay. Towing ends the run and preserves damage. Stop and use G to repair and wash. Save explicitly.
+
+## Deliveries
+
+At Motor Works, open **G → Deliveries** or **Inventory → Deliveries**. Craft or buy the part first. You can deliver the first ECU to Tide Salvage instead of installing it. Drive north from the garage, turn west into the yard at the amber marker and hold the handbrake inside the ring for 1.5 seconds. The line on the map points directly to the destination. Choose your own streets.
+
+Each delivery pays 40 driving XP and cash. Avoid hard impacts for an extra $30. Cancel from Inventory anywhere to keep your part. Save and load retain the active order and bonus eligibility. Harbor Run and a delivery cannot run together.
+
+![Tide Salvage approach](artifacts/salvage.png)
+
+## Controls
 
 | Action | Keyboard | Controller |
 |---|---|---|
@@ -35,7 +45,7 @@ Touch defaults on mobile. Enable in the menu on desktop for inspection. Drag at 
 
 ## Reproduce
 
-* ./verify.sh runs nine regression scripts with fixed simulation time. Individual output is in artifacts.
+* ./verify.sh runs eleven regression scripts with fixed simulation time. Individual output is in artifacts.
 * ./pack.sh imports, exports bytecode and smoke launches the pack. A standalone Linux executable would require matching export templates and `./run.sh --headless --export-debug Linux build/OUTSHIFT.x86_64` after creating build/. No binary templates were installed.
 * ./run.sh --audio-driver Dummy -- capture renders six screenshots in artifacts and exits. Run from source with a display. The capture script changes scenes and vehicles for inspection without saving.
 * `./build_apple.sh macos` builds an ad hoc signed universal Mac development app. `./build_apple.sh` also exports `build/ios/OUTSHIFT.xcodeproj` and compiles the arm64 device target with signing disabled. Use macOS with Xcode selected. The script downloads the official 4.7.2 export archive on first use and verifies its SHA-256. Build outputs are regenerated. Keep local Xcode changes separate.

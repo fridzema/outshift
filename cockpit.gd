@@ -163,6 +163,10 @@ func map():
 		radar.draw_polyline(route,Color("30cec6"),4,true)
 		radar.draw_line(route[0],route[1],Color.WHITE,4,true)
 		radar.draw_arc(route[1],6,0,TAU,24,ICE,2,true)
+	if a.jobs.active:
+		var target=game.goal().rotated(angle)*.34
+		radar.draw_line(game.flat().rotated(angle)*.34,target,Color.ORANGE,2,true)
+		radar.draw_arc(target,6,0,TAU,24,Color.ORANGE,2,true)
 	for p in [Vector2.ZERO,Vector2(135,29)]:
 		radar.draw_circle(p.rotated(angle)*.34,4,Color.ORANGE)
 	var pos=game.flat().rotated(angle)*.34
@@ -224,14 +228,18 @@ func update():
 	if a.gate>=0:
 		var clock="START IN %d"%ceili(-a.timer) if a.timer<0 else "%.2f s"%a.timer
 		lines="HARBOR RUN    %d / %d     %s\n%s    %d m\n"%[a.gate+1,a.ROUTE.size(),clock,gate_hint(a),roundi(game.goal().distance_to(game.flat()))]
+	if a.jobs.active:
+		var o=a.jobs.order()
+		lines="DELIVER   %s   /   $%d%s\n%s\n"%[o.item,o.pay," + $30" if a.jobs.clean else "",a.jobs.status(s.bag,game.flat()) if c else "Enter a vehicle"]
 	if a.chain>0:lines+="  DRIFT   %d pts   %d°  \n"%[a.chain,c.slip if c else 0]
 	if game.debug:lines+="  %d fps   %.1f ms    %d draws    %d active bodies    %.0f MB    %d traffic  "%[Engine.get_frames_per_second(),Performance.get_monitor(Performance.TIME_PROCESS)*1000,Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),Performance.get_monitor(Performance.PHYSICS_3D_ACTIVE_OBJECTS),Performance.get_monitor(Performance.MEMORY_STATIC)/1e6,game.world.active_traffic+game.world.active_npcs]
 	info.text=lines.strip_edges()
 	info.visible=lines!=""
-	pin.visible=a.gate>=0
+	pin.visible=a.gate>=0 or a.jobs.active!=""
 	if pin.visible:
 		var diff=game.goal()-game.flat()
 		pin.text="◆"
+		pin.modulate=Color.ORANGE if a.jobs.active else ICE
 		pin.position=size*.5+diff.rotated(game.cam.rotation.y).normalized()*210-pin.size*.5
 
 func line():
@@ -347,11 +355,31 @@ func menu(id):
 			if pair[0]=="touch" and OS.has_feature("mobile"):continue
 			line()
 			choice(pair[1] if d[pair[0]] else pair[2],game.toggle.bind(pair[0]),260)
+	elif id=="deliveries":
+		choice("Inventory",menu.bind("pack"),155)
+		section("PORT DISPATCH    /    %d COMPLETED"%a.jobs.completed)
+		note("Keep the part in your pack. Stop inside the amber ring for 1.5 s.\nAvoid heavy impacts for a $30 bonus. Each job earns 40 driving XP.")
+		for key in a.jobs.ORDERS:
+			var o=a.jobs.ORDERS[key]
+			if a.jobs.active and a.jobs.active!=key:continue
+			section("%s    /    %d m"%[o.client.to_upper(),game.flat().distance_to(o.point)])
+			line()
+			var ready=d.bag.has(o.item)
+			var title="Deliver "+o.item+"    $%d"%o.pay if ready else "Need "+o.item
+			if a.jobs.active:
+				choice("Cancel delivery",game.dispatch.bind(""),252)
+			else:
+				var take=choice(title,game.dispatch.bind(key),252)
+				take.disabled=not ready or not game.near_shop() or a.gate>=0
+			label(row,Vector2.ZERO,Vector2.ZERO,16).text="In pack   ×%d     /     Shop   $%d"%[d.bag.get(o.item,0),a.ITEMS[o.item][2]]
+		if a.gate>=0:note("Finish or cancel Harbor Run first.")
+		elif not game.near_shop():note("New orders available at Motor Works.")
 	elif id=="shop":
 		var c=game.selected()
 		note("%s    /    %s    /    Dirt %d%%"%[game.names[c.kind],["FWD","RWD","AWD"][c.kind],c.dirt*100])
 		choice("Parts & craft",menu.bind("pack"),182)
-		choice("Next vehicle",game.cycle,165)
+		choice("Next car",game.cycle,130)
+		choice("Deliveries",menu.bind("deliveries"),135)
 		section("SERVICE     /     CONDITION AND COST")
 		line()
 		for i in [8,9]:
@@ -373,6 +401,7 @@ func menu(id):
 			var b=choice("%s   %s   %s"%[a.PARTS[i],a.preview(c,i),cost],game.install.bind(i),305)
 			b.add_theme_font_size_override("font_size",16)
 	else:
+		choice("Deliveries",menu.bind("deliveries"),170)
 		note("Pack %.1f kg   /   %d kg     •     Locker access at G"%[a.weight(),24+a.level("Fitness")*2])
 		for k in d.xp:note("%s    LV %d    /    %d XP"%[k,a.level(k),d.xp[k]])
 		if game.near_shop():

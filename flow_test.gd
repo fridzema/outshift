@@ -74,6 +74,17 @@ func run():
 	assert(a.read_save(SLOT))
 	game.restore()
 	assert(game.state.cash>0 and game.car().mods[0]==1 and game.state.locker.Bolt==1)
+	var recovered=game.state.cash
+	game.state.cash+=1
+	assert(game.save_game(SLOT))
+	assert(a.decode_slot(SLOT+".bak").cash==recovered)
+	assert(a.decode_slot(SLOT).cash==recovered+1)
+	var old=a.decode_slot(SLOT)
+	old.erase("jobs")
+	var old_file=FileAccess.open(SLOT,FileAccess.WRITE)
+	old_file.store_string(JSON.stringify(old))
+	old_file.close()
+	assert(a.decode_slot(SLOT).jobs.active=="")
 	game.pad.holds.Gas=true
 	for i in 320:await physics_frame
 	print("drive ",game.car().position," speed ",game.car().linear_velocity.length())

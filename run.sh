@@ -5,6 +5,17 @@ export XDG_DATA_HOME="$PWD/.godot/local" XDG_CACHE_HOME="$PWD/.godot/cache" XDG_
 mkdir -p "$XDG_DATA_HOME" "$XDG_CACHE_HOME" "$XDG_CONFIG_HOME"
 for engine in "$PWD/.godot/runtime/Godot.app/Contents/MacOS/Godot" /Applications/Godot.app/Contents/MacOS/Godot godot; do
 	if command -v "$engine" >/dev/null 2>&1; then
+		# A clean checkout has the SVG but no import cache for the title scene.
+		case " $* " in
+			*" --import "*|*" --main-pack "*|*" --editor "*) ;;
+			*)
+				icon=$(sed -n 's|^path="res://\(.*\)"$|\1|p' outshift.svg.import)
+				if [ ! -s "$icon" ] || [ outshift.svg -nt "$icon" ]; then
+					"$engine" --headless --import
+					test -s "$icon"
+				fi
+				;;
+		esac
 		exec "$engine" "$@"
 	fi
 done

@@ -9,12 +9,12 @@ Run ./verify.sh. Scripts exercise the actual project in headless mode at fixed 1
 | Log | Result and coverage |
 |---|---|
 | drive.log | PASS. Ride height, acceleration, shifts, cornering, braking, drift separation and a wall impact. See VEHICLE_PHYSICS.md |
-| world_check.log | PASS. All cars stayed in their parking bays over 150 physics steps. 35 occlusion volumes, 42 route agents, 153 light locations |
+| world_check.log | PASS. All cars stayed in their parking bays over 150 physics steps. 42 occlusion volumes, 42 route agents, 158 light locations |
 | flow.log | PASS. Pickup, failed recipe, ECU craft, stacking, capacity rejection, purchase, sale, deposit, entry, installation, exit, reentry, synthetic race and drift scoring, collision cancellation, repair, wash, save twice, corrupt primary, recover backup, drive to z −24.9, tow, search and door interaction |
 | input.log | PASS. Injected two touch indices, drag, simultaneous steering and gas then release |
-| impact.log | PASS. Character walks, then coupe starts on a collision course, fractures a crate around 10.46 m/s and spawns a bolt |
+| impact.log | PASS. Character walks, then coupe starts on a collision course, fractures a crate around 10.41 m/s and spawns a bolt |
 | drift.log | PASS. Coupe at drift pad with throttle, right steer and handbrake. Peak 53.38° slip, 29.05 points, $7 reward |
-| route.log | PASS. Input-driven coupe ran all eight checkpoints in 62.8 simulation seconds from the garage. Cash went from $320 to $570 |
+| route.log | PASS. Input-driven coupe ran all eight checkpoints in 62.9 simulation seconds from the garage. Cash went from $320 to $570 |
 
 The race and drift drivers supply analog commands. The drift and crate tests position the car at their test sites before applying controls. The isolated service test supplies damage directly and verifies that a brake repair leaves gearbox damage intact. The wall test separately verifies collision damage. This evidence covers connected segments rather than one uninterrupted human session.
 
@@ -38,3 +38,11 @@ The touch test injects multiple contacts, release order, concurrent action taps,
 ## Apple outputs
 
 Godot 4.7.2, macOS 27.2.1, Xcode 27.2, iOS SDK 27.2. All nine scripts passed, the compiled pack launched headlessly and the universal ad hoc signed development app passed codesign verification. A separate Mac application smoke run exited normally. The app opened in its own window with audio. The standalone app includes its own runtime. The arm64 Debug iOS device target compiled with CODE_SIGNING_ALLOWED=NO. Xcode warned about pragma once in the generated bridging header and skipped App Intents metadata. No iOS launch was attempted. The earlier Linux V-Sync warning remains in artifacts/render.log. The current Mac captures use artifacts/mac-capture.log and replace the numbered PNGs. The scripted captures show the scene and HUD rather than sustained performance. An earlier capture logged a shutdown leak after spatial emitters were added. The final capture completed cleanly after explicitly stopping the emitters before quit.
+
+## Port Dispatch regression run
+
+All 11 scripts in ./verify.sh passed under Linux Godot 4.7.2. The full route took 62.9 simulated seconds. The acceptance run verified the upgrade, repair, wash and reload sequence. The flow test also covered a legacy save without jobs and preserving a healthy backup on the first write after recovery.
+
+* delivery.log covers a crafted ECU, accepted order, save and reload, a physical drive to Tide Salvage, unloading, a $155 payment and consumption of the part. Additional simulated samples test loss of the bonus, interrupted unloading and duplicate payment prevention. Only the Tide Salvage order received a full driving test.
+* surface.log records dry road, dry gravel and wet gravel Vela speeds of 10.85, 7.56 and 5.79 m/s in the same acceleration test. Dust emission was checked programmatically.
+* ./pack.sh completed the updated export and headless smoke launch. For source screenshots run `./run.sh --audio-driver Dummy --fixed-fps 30 --script dispatch_capture_test.gd` with a display. Inspected dispatch.png, salvage.png and yard.png. The dummy display rejected V-Sync. Earlier Apple results apply to the prior revision.

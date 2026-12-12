@@ -13,7 +13,8 @@ const RECIPES = {
 	"ECU":["Meter","Board","Wire","Bolt"]
 }
 const ROUTE = [Vector2(0,-16),Vector2(90,-16),Vector2(90,-106),Vector2(0,-106),Vector2(0,-196),Vector2(-90,-196),Vector2(-90,-16),Vector2(0,-16)]
-var data = {"version":1,"opened":[],"shattered":[],"cash":320,"bag":{"Wrench":1,"Meter":1,"Wire":1,"Bolt":2,"Soap":1},"locker":{},"xp":{"Driving":0.0,"Mechanics":0.0,"Engineering":0.0,"Fitness":0.0},"best":0.0,"night":true,"quality":true,"assist":true,"touch":false,"cars":[],"drops":[],"seat":-1,"pos":[0,0.2,4]}
+var data = {"jobs":{"active":"","clean":true,"completed":0},"version":1,"opened":[],"shattered":[],"cash":320,"bag":{"Wrench":1,"Meter":1,"Wire":1,"Bolt":2,"Soap":1},"locker":{},"xp":{"Driving":0.0,"Mechanics":0.0,"Engineering":0.0,"Fitness":0.0},"best":0.0,"night":true,"quality":true,"assist":true,"touch":false,"cars":[],"drops":[],"seat":-1,"pos":[0,0.2,4]}
+var jobs=preload("dispatch.gd").new()
 var gate = -1
 var timer = 0.0
 var chain = 0.0
@@ -133,22 +134,35 @@ func tick(dt,pos,speed,angle,impact):
 			chain=0
 
 const PATH="user://greyhaven.json"
+func decode_slot(file):
+	if not FileAccess.file_exists(file):return null
+	var v=JSON.parse_string(FileAccess.get_file_as_string(file))
+	if not v is Dictionary:return null
+	# Old version 1 saves recorded loot only and predate delivery jobs.
+	if not v.has("shattered"):v.shattered=[]
+	if not v.has("jobs"):v.jobs=preload("dispatch.gd").new().snapshot()
+	return v if valid(v) else null
+
 func write(path=PATH):
+	data.jobs=jobs.snapshot()
+	if not valid(data):return false
 	var f=FileAccess.open(path+".new",FileAccess.WRITE)
 	if not f:return false
 	f.store_string(JSON.stringify(data))
 	f.close()
-	if FileAccess.file_exists(path) and DirAccess.copy_absolute(path,path+".bak")!=OK:return false
+	if decode_slot(path+".new")==null:return false
+	# Never replace a known-good backup with a corrupt primary after recovery.
+	if decode_slot(path)!=null:
+		if DirAccess.copy_absolute(path,path+".bak.new")!=OK:return false
+		if DirAccess.rename_absolute(path+".bak.new",path+".bak")!=OK:return false
 	return DirAccess.rename_absolute(path+".new",path)==OK
 
 func read_save(path=PATH):
 	for file in [path,path+".bak"]:
-		if not FileAccess.file_exists(file):continue
-		var v=JSON.parse_string(FileAccess.get_file_as_string(file))
-		# Older version 1 saves recorded loot only. Keep those crates intact.
-		if v is Dictionary and not v.has("shattered"):v.shattered=[]
-		if valid(v):
+		var v=decode_slot(file)
+		if v!=null:
 			data=v
+			jobs.restore(v.jobs)
 			return true
 	return false
 
@@ -161,6 +175,7 @@ func numbers(a,count,low,high):
 	return true
 func valid(v):
 	if not v is Dictionary or not v.has_all(data.keys()) or v.version!=1:return false
+	if not jobs.valid(v.jobs):return false
 	if not numbers(v.pos,3,-500,500) or not numbers([v.cash,v.best],2,0,1e10):return false
 	if not numeric(v.seat) or int(v.seat)!=v.seat or not int(v.seat) in [-1,0,1,2]:return false
 	for key in ["touch","night","assist","quality"]:

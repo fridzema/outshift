@@ -7,3 +7,7 @@ The Harbor Run visits eight ordered gates on a roughly 720 m route. Finish for $
 Each 100 XP advances a skill through five levels. Driving improves drift pay, mechanics reduces repair prices, engineering lowers upgrade cost and fitness increases carry weight and speed. There is no forced storyline or online progression.
 
 Motor Works lists the next change beside each installed part. Drivers can buy a repair for one damaged component, pay for all damage, or use a crafted Service kit for a complete repair. The torque preview uses nominal peak output. Actual wheel torque also depends on RPM, gearing, traction and condition.
+
+## Port Dispatch
+
+The same ECU can be installed for more torque or delivered to Tide Salvage for $125. Greyhaven Fuel buys a Detail kit for $75. The Drift Crew buys a Service kit for $160. Each order pays 40 driving XP. An impact above 5 m/s forfeits the $30 careful-driving bonus. Orders repeat without a timer. The part stays in the pack until the player stops within five metres at 1 m/s or less for 1.5 continuous seconds. Missing parts can be replaced. Cancellation consumes nothing.

@@ -21,3 +21,17 @@ Mods in order add 26% torque, 16% grip, 32% spring rate, 28% service brake torqu
 Run `./run.sh --headless --fixed-fps 100 --script drive_test.gd`. The bench checks ride height, acceleration, shifts, cornering, handbrake slides, distinct rear-drive response, deceleration and wall damage. See artifacts/drive.log. In the Apple M5 Pro headless run, after four seconds at full throttle the cars reached 15.6, 17.5 and 18.2 m/s respectively. Following the same steering and handbrake inputs at frame 700 the slip angles were 21°, 49° and 26°. A separate Vela hit a wall with a 15.95 m/s velocity change, leaving 61.7% body condition. Run `./run.sh --fixed-fps 30 --script showroom.gd` on a graphical desktop to regenerate artifacts/lineup.png.
 
 This is a simcade model. Single-point suspension can miss abrupt edges, ground velocity is assumed zero, and the clutch and tire relaxation are approximations. A direction change requires ground speed below 0.8 m/s. Holding brake through a spin now continues braking even when longitudinal speed crosses zero. The wall test does not validate all collision geometries. More work is needed on recovery after spins, rotating tire inertia under loss of contact, low-speed steering feel and on-device control tuning.
+
+## Road and yard contact
+
+The district floor carries the `pavement` group. Each wheel samples `surface.gd` at its ray hit in world X/Z. The scrapyard and renderer share the same 68 m square. Grip blends across a 1.1 m margin of scattered aggregate. The crosswalk sampler follows the white stripes at 90 m intersections and softens each stripe edge by half a tire width. Thin lane lines retain road grip. Separate colliders in the `gravel` group act as loose ground anywhere.
+
+| Effective peak friction before tire and wear modifiers | Dry | Rain |
+|---|---:|---:|
+| Asphalt | 1.11 | 0.94 |
+| Crossing paint | 1.03 | 0.78 |
+| Scrapyard surface | 0.72 | 0.54 |
+
+Loose ground deposits dirt faster, especially in rain. Each loaded rear wheel throws dust above 2.83 m/s on dry aggregate. The particle budget is 18 particles per rear wheel. Grip values are design estimates. They do not model changing soil depth or standing water.
+
+Run `./run.sh --headless --fixed-fps 100 --script surface_test.gd` for boundary, crossing, split-contact, acceleration, dirt and emitter checks. In a Linux headless run, three identical Velas after 2.2 seconds of full throttle reached 10.85 m/s on dry asphalt, 7.56 m/s on dry gravel and 5.79 m/s in wet soil.
