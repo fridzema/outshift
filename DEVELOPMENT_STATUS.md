@@ -51,3 +51,9 @@ Pulled the Apple development revision. Added three repeatable delivery orders, a
 Continued from 240609a. Added a seven-stop district map, street routing, previews, automatic recalculation and HUD cues. Greyhaven Fuel and Drift Crew now have distinct signs and approach markings. Added per-model Harbor Run best splits. Revised brake assist, direction selection and steering. Fixed a stale suspension contact on return to the garage and pedestrians blocking driveways. All 14 regressions passed, including driving all three customer routes in sequence. Rebuilt and smoke launched the Godot pack. Inspected new captures on Linux llvmpipe. See TEST_REPORT.md for scope and KNOWN_ISSUES.md for remaining limitations.
 
 Next, assess the route cues, steering and braking on a physical controller and a provisioned Apple device. Rebuild Apple exports before testing. The HUD still needs real driver feedback at speed. Further work should improve traffic yielding and profile the new map on hardware.
+
+## Mission II baseline
+
+Isolated archive of 22567519775b88ed3777e098add8671744fd1c86 passed all 14 regressions and pack smoke launch. Wet Kestrel stopped in 21.315 m with zero assisted lock ticks. Harbor Run completed in 62.4 simulated seconds. Godot 4.7.2 stable official, Linux x86_64, Blender 4.3.2 and CPU-rendered OpenGL. No Xcode or matching export templates here. See BACKLOG.md for the active plan.
+
+Baseline captures and measurements in artifacts/before. The initial workflow uses a pinned binary hash, fresh log directory per run, and the same check entry point locally. A fake 4.6 build was rejected. The revised Harbor Run test canceled via keyboard input, restarted and completed all gates for $250 in 62.4 s.

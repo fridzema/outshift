@@ -9,7 +9,18 @@ func run():
 	for i in 50:await physics_frame
 	g.interact()
 	g.interact()
-	g.action("race")
+	var cash=g.state.cash
+	var xp=g.state.xp.Driving
+	var button=InputEventKey.new()
+	button.keycode=KEY_R
+	button.pressed=true
+	g._input(button)
+	assert(g.life.gate==0)
+	g._input(button)
+	assert(g.life.gate==-1 and g.state.cash==cash and g.state.best==0 and g.state.xp.Driving==xp)
+	g._input(button)
+	assert(g.life.gate==0)
+	var visited=0
 	var c=g.car()
 	var gate=-1
 	if DisplayServer.get_name()!="headless":process_frame.connect(sample_frame)
@@ -20,10 +31,17 @@ func run():
 			gate=g.life.gate
 			print("gate ",gate," t ",snapped(g.life.timer,.1)," pos ",g.flat()," health ",c.condition.min())
 			if gate==-1:
+				var times=g.life.record(c.kind)
+				if visited!=g.life.ROUTE.size() or times.size()!=visited or times[-1]!=g.life.timer or g.state.best!=g.life.timer or g.state.best<=0 or g.state.cash!=cash+250 or g.state.xp.Driving!=xp+100:
+					printerr("FAIL incomplete run or missing settlement ",visited," ",times)
+					quit(1)
+					return
 				if intervals.size():report_frames()
 				print("RACE PASS ",g.state.cash)
 				g.close_game()
 				return
+			assert(gate==visited)
+			visited+=1
 		var diff=g.goal()-g.flat()
 		var local=c.basis.inverse()*Vector3(diff.x,0,diff.y)
 		var angle=atan2(local.x,-local.z)

@@ -1,0 +1,29 @@
+name: Greyhaven
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install verified Godot 4.7.2
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP"
+          bin=Godot_v4.7.2-stable_linux.x86_64
+          curl -fLSs --retry 3 "https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/$bin.zip" -o engine.zip
+          unzip -p engine.zip "$bin" > godot
+          echo "8d106cbe6144c2dc7e881d61d2429c1a8a76e6b22ef48bd5e48dcf934953f71e  godot" | sha256sum -c
+          chmod +x godot
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Import, validate scripts, test and export
+        run: ./tools/check.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: greyhaven-evidence
+          path: |
+            build/check/
+          retention-days: 7

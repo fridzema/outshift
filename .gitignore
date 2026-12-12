@@ -7,3 +7,5 @@ build/
 /export_credentials.cfg
 *.p12
 *.mobileprovision
+/OUTSHIFT.bundle
+*.blend1
