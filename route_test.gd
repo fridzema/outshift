@@ -1,0 +1,35 @@
+extends SceneTree
+# Automated driver. Only touches input signals after entering the coupe.
+func _initialize():
+	call_deferred("run")
+func run():
+	var g=preload("main.tscn").instantiate()
+	root.add_child(g)
+	g.ui.menu("")
+	for i in 50:await physics_frame
+	g.interact()
+	g.interact()
+	g.action("race")
+	var c=g.car()
+	var gate=-1
+	for i in 13000:
+		await physics_frame
+		if i%10:continue
+		if gate!=g.life.gate:
+			gate=g.life.gate
+			print("gate ",gate," t ",snapped(g.life.timer,.1)," pos ",g.flat()," health ",c.condition.min())
+			if gate==-1:
+				print("RACE PASS ",g.state.cash)
+				quit()
+				return
+		var diff=g.goal()-g.flat()
+		var local=c.basis.inverse()*Vector3(diff.x,0,diff.y)
+		var angle=atan2(local.x,-local.z)
+		var target=clampf((diff.length()-10)*.34+5.7,5.7,16.) if abs(angle)<.45 else 5.7
+		var speed=c.linear_velocity.length()
+		g.pad.stick.x=clampf(angle*1.6+c.angular_velocity.y*.23,-1,1)
+		g.pad.holds.Gas=speed<target
+		g.pad.holds.Rev=speed>target+1
+		if i%1000==0:print("  ",g.flat()," heading ",c.rotation.y," speed ",speed)
+	print("TIMEOUT")
+	quit(1)

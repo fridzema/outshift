@@ -1,0 +1,6 @@
+.godot/
+build/
+*.log
+
+!artifacts/*.log
+/OUTSHIFT-Greyhaven.zip

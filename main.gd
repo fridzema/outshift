@@ -1,0 +1,474 @@
+extends Node3D
+const names=["Vela Compact","Kestrel R320","Atlas Utility"]
+var life=preload("career.gd").new()
+var state=life.data
+var pad=preload("controls.gd").new()
+var ui=preload("cockpit.gd").new()
+var audio=preload("sound.gd").new()
+var pilot=preload("pilot.gd").new()
+var cam=Camera3D.new()
+var env=Environment.new()
+var sun=DirectionalLight3D.new()
+var rain=CPUParticles3D.new()
+var cars=[]
+var drops=[]
+var world
+var index=1
+var yaw=-.43
+var zoom=1.
+var shake=0.
+var debug=false
+var notice=""
+var expiry=0.
+var ring=MeshInstance3D.new()
+var capture=OS.get_cmdline_user_args().has("capture")
+var frames=0
+
+func _ready():
+	process_mode=PROCESS_MODE_ALWAYS
+	add_child(cam)
+	cam.environment=env
+	cam.fov=49
+	cam.far=240
+	add_child(sun)
+	sun.rotation_degrees=Vector3(-46,-32,0)
+	sun.shadow_enabled=true
+	env.background_mode=Environment.BG_COLOR
+	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+	env.tonemap_mode=Environment.TONE_MAPPER_FILMIC
+	env.fog_enabled=true
+	env.glow_enabled=true
+	env.glow_intensity=.65
+	env.adjustment_enabled=true
+	env.adjustment_contrast=1.09
+	rain.mesh=BoxMesh.new()
+	rain.mesh.size=Vector3(.009,.34,.009)
+	rain.mesh.material=StandardMaterial3D.new()
+	rain.mesh.material.albedo_color=Color(.7,.85,1,.34)
+	rain.mesh.material.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	rain.emission_shape=CPUParticles3D.EMISSION_SHAPE_BOX
+	rain.emission_box_extents=Vector3(20,3,20)
+	rain.direction=Vector3(.16,-1,0)
+	rain.spread=3
+	rain.initial_velocity_min=20
+	rain.initial_velocity_max=24
+	rain.cast_shadow=0
+	add_child(rain)
+	ring.mesh=TorusMesh.new()
+	ring.mesh.inner_radius=4.5
+	ring.mesh.outer_radius=5.
+	ring.mesh.material=glow(Color("54ffe3"))
+	add_child(ring)
+	ring.visible=false
+	world=load("res://world.gd").new()
+	world.process_mode=PROCESS_MODE_PAUSABLE
+	add_child(world)
+	world.shattered.connect(salvage,CONNECT_DEFERRED)
+	pilot.process_mode=PROCESS_MODE_PAUSABLE
+	pilot.position=Vector3(0,.2,4)
+	add_child(pilot)
+	for k in 3:
+		var c=load("res://car.gd").new()
+		c.kind=k
+		c.process_mode=PROCESS_MODE_PAUSABLE
+		c.position=Vector3((k-1)*4,.85,0)
+		add_child(c)
+		cars.append(c)
+	add_child(audio)
+	add_child(ui)
+	ui.init(self)
+	state.touch=OS.has_feature("mobile")
+	defaults()
+	restore()
+	ui.menu("title")
+
+func glow(col):
+	var m=StandardMaterial3D.new()
+	m.albedo_color=col
+	m.emission_enabled=true
+	m.emission=col
+	m.emission_energy_multiplier=3
+	return m
+
+func defaults():
+	for k in 3:state.cars.append([[(k-1)*4,.85,0],0,[100.,100.,100.,100.,100.,100.],.22,[0,0,0,0,0,0,0,0]])
+	state.drops=[["Board",[1,.45,4]],["Steel",[-7,.45,-8]],["Cloth",[10,.45,-6]],["Bearing",[-90,.45,-17]],["Rubber",[135,.45,29]]]
+
+func vec(arr):return Vector3(arr[0],arr[1],arr[2])
+func arr(p):return [p.x,p.y,p.z]
+func car():return cars[int(state.seat)] if state.seat>=0 else null
+func actor():return car() if car() else pilot
+func flat():
+	var p=actor().position
+	return Vector2(p.x,p.z)
+func goal():return life.ROUTE[maxi(0,life.gate)]
+func near_shop():return flat().length()<13
+func selected():return cars[index]
+
+func restore():
+	state=life.data
+	life.gate=-1
+	life.chain=0
+	for k in 3:
+		var c=cars[k]
+		var v=state.cars[k]
+		c.position=vec(v[0])
+		c.rotation=Vector3.UP*v[1]
+		c.previous=Vector3.ZERO
+		c.spin.fill(0.)
+		c.gear=1
+		c.impact=0.
+		c.linear_velocity=Vector3.ZERO
+		c.angular_velocity=Vector3.ZERO
+		c.condition=v[2].duplicate()
+		c.dirt=v[3]
+		c.mods=v[4].duplicate()
+		c.throttle=0.
+		c.steer=0.
+		c.handbrake=true
+		c.refresh()
+	pilot.position=vec(state.pos)
+	pilot.velocity=Vector3.ZERO
+	seat(int(state.seat))
+	for b in drops:b.queue_free()
+	drops.clear()
+	for entry in state.drops:drop(entry[0],vec(entry[1]))
+	settings()
+	camera(1.)
+
+func seat(k):
+	state.seat=k
+	pilot.visible=k<0
+	pilot.get_child(0).disabled=k>=0
+	if k>=0:index=k
+
+func save_game(path=life.PATH):
+	state.pos=arr(pilot.position)
+	state.cars.clear()
+	for c in cars:state.cars.append([arr(c.position),c.rotation.y,c.condition,c.dirt,c.mods])
+	state.drops.clear()
+	for d in drops:state.drops.append([d.get_meta("key"),arr(d.position)])
+	return life.write(path)
+
+func reset_game():
+	life=preload("career.gd").new()
+	state=life.data
+	defaults()
+	restore()
+	ui.menu("")
+	say("Fresh start   /   Save to replace previous slot")
+
+func settings():
+	var night=state.night
+	env.background_color=Color("213553" if night else "bed5de")
+	env.fog_light_color=env.background_color
+	env.fog_density=.009 if night else .002
+	env.ambient_light_color=Color("91b9ed" if night else "c3daff")
+	env.ambient_light_energy=.36 if night else .54
+	sun.light_color=Color("94beff" if night else "ffe0aa")
+	sun.light_energy=.24 if night else .83
+	sun.directional_shadow_max_distance=72 if state.quality else 39
+	rain.amount=1400 if state.quality else 520
+	rain.emitting=night
+	world.night=night
+	world.quality=state.quality
+	world.settings()
+	for c in cars:
+		c.assists=state.assist
+		c.wet=night
+	get_viewport().scaling_3d_scale=1. if state.quality else .75
+	Engine.max_fps=30 if state.quality else 60
+
+func toggle(k):
+	state[k]=!state[k]
+	settings()
+	ui.menu(ui.page)
+
+func drop(key,p):
+	var b=RigidBody3D.new()
+	b.process_mode=PROCESS_MODE_PAUSABLE
+	b.set_meta("key",key)
+	var shape=CollisionShape3D.new()
+	shape.shape=BoxShape3D.new()
+	shape.shape.size=Vector3(.52,.3,.38)
+	b.add_child(shape)
+	var m=MeshInstance3D.new()
+	m.mesh=BoxMesh.new()
+	m.mesh.size=shape.shape.size
+	m.mesh.material=glow(Color("dc901e"))
+	b.add_child(m)
+	var l=Label3D.new()
+	l.text=key
+	l.font_size=42
+	l.pixel_size=.007
+	l.billboard=1
+	l.position.y=.62
+	b.add_child(l)
+	add_child(b)
+	b.position=p
+	drops.append(b)
+
+func say(msg):
+	notice=msg
+	expiry=3.
+	audio.tone=.12
+
+func item(k,op):
+	var ok=false
+	match op:
+		"make":ok=life.craft(k)
+		"drop":
+			ok=life.change(k,-1)
+			if ok:drop(k,actor().position+actor().basis.x*(1.9 if car() else .8)+Vector3.UP*.5)
+		"Store","Take":ok=life.transfer(k,op=="Store")
+		_:ok=life.trade(k,op=="Buy")
+	say(op+"  /  "+k if ok else "Check stock, space or cash")
+	var offset=ui.panel.get_parent().scroll_vertical
+	ui.menu("pack")
+	ui.panel.get_parent().set_deferred("scroll_vertical",offset)
+
+func install(i):
+	var done=life.service(selected(),i)
+	say("Service complete" if done else "Check funds or condition")
+	if done and i==9:burst(selected().position+Vector3.UP*2,true)
+	ui.menu("shop")
+func cycle():
+	for j in 3:
+		index=(index+1)%3
+		if selected().position.length()<14:break
+	ui.menu("shop")
+
+func closest(list,dist):
+	var best=null
+	for b in list:
+		var d=actor().position.distance_to(b.position)
+		if d<dist:
+			dist=d
+			best=b
+	return best
+
+func salvage(id,p):
+	if id in state.opened:return
+	state.opened.append(id)
+	var k=["Steel","Rubber","Oil","Filter","Bearing","Bolt","Wire","Board"][id.hash()%8]
+	drop(k,p+Vector3.UP*1.1)
+
+func context():
+	if flat().distance_to(Vector2(0,8.6))<2.1:return "Door"
+	if closest(world.benches,1.9):return "Bench"
+	for id in world.crates:
+		var b=world.crates[id]
+		if is_instance_valid(b) and not id in state.opened and b.position.distance_to(pilot.position)<2.2:return id
+	return ""
+
+func prompt():
+	if notice:return notice
+	if car():return "E  Exit     R  Harbor Run     "+("G  Workshop" if near_shop() else "T  Tow to G")
+	var b=closest(drops,2.)
+	if b:return "E   Collect "+b.get_meta("key")
+	var use=context()
+	if use=="Door":return "E    Open workshop"
+	if use=="Bench":return "E    Workbench & locker"
+	if use:return "E    Search crate"
+	var c=closest(cars,4.7)
+	return ("E   Drive "+names[c.kind] if c else "I   Inventory")+("     G   Workshop" if near_shop() else "")
+
+func interact():
+	if car():
+		var c=car()
+		if c.linear_velocity.length()>2:return
+		for s in [-1,1]:
+			var p=c.position+c.basis.x*1.65*s
+			p.y=.32
+			var query=PhysicsShapeQueryParameters3D.new()
+			query.shape=pilot.get_child(0).shape
+			query.transform=Transform3D(Basis(),p+Vector3.UP*.91)
+			if get_world_3d().direct_space_state.intersect_shape(query).is_empty():
+				c.throttle=0.
+				c.steer=0.
+				c.handbrake=true
+				pilot.position=p
+				life.gate=-1
+				life.chain=0
+				seat(-1)
+				return
+		say("Doors blocked")
+	else:
+		var b=closest(drops,2.)
+		if b:
+			var key=b.get_meta("key")
+			if life.change(key,1):
+				drops.erase(b)
+				b.queue_free()
+				say("+ "+key)
+			else:say("Pack full")
+			return
+		var use=context()
+		if use=="Door":return action("shop")
+		if use=="Bench":return action("pack")
+		if use:
+			salvage(use,world.crates[use].position)
+			say("Salvaged parts   /   E to collect")
+			return
+		var c=closest(cars,4.7)
+		if c:
+			seat(c.kind)
+			say(names[index]+"   /   W accelerate    S brake    R race")
+
+func action(id):
+	if id=="pause":
+		ui.menu("pause" if !ui.page else "")
+		return
+	match id:
+		"save":
+			say("Saved" if save_game() else "Write failed")
+			ui.menu("")
+		"load":
+			if life.read_save():
+				restore()
+				ui.menu("")
+				say("Restored")
+			else:
+				say("No valid save")
+				ui.menu(ui.page)
+		"debug":debug=!debug
+	if ui.page:return
+	match id:
+		"use":interact()
+		"shop":
+			if near_shop() and (car().linear_velocity if car() else pilot.velocity).length()<2:
+				var c=closest(cars,14.)
+				if c:
+					index=c.kind
+					notice=""
+					ui.menu("shop")
+			else:say("Stop at G   /   Motor Works")
+		"pack":ui.menu("pack")
+		"race":
+			if car():
+				life.gate=0 if life.gate<0 else -1
+				life.timer=-3.
+				say("Harbor Run   /   Follow the green gates")
+		"tow":
+			if car():
+				car().position=Vector3((state.seat-1)*4,1,-6)
+				car().rotation=Vector3.ZERO
+				car().linear_velocity=Vector3.ZERO
+				car().angular_velocity=Vector3.ZERO
+				life.gate=-1
+				life.chain=0
+		"rotate":yaw+=PI/4
+		"zoom":zoom=zoom+.25 if zoom<1.6 else .75
+
+func _input(e):
+	if not ui.hud:return
+	var id=pad.event(e)
+	if id:action(id)
+	if ui.page:return
+	if state.touch and ui.handle_touch(e):return
+	if e is InputEventMouseButton and e.pressed:
+		if e.button_index==4:zoom=maxf(.65,zoom-.1)
+		if e.button_index==5:zoom=minf(2,zoom+.1)
+
+func burst(p,wash):
+	var fx=CPUParticles3D.new()
+	fx.mesh=BoxMesh.new()
+	fx.mesh.size=Vector3(.028,.12,.028)
+	fx.mesh.material=glow(Color("73def5") if wash else Color("ff8c28"))
+	fx.cast_shadow=0
+	fx.amount=240 if wash else 38
+	fx.lifetime=.85 if wash else .46
+	fx.explosiveness=.2 if wash else .9
+	fx.one_shot=true
+	fx.direction=Vector3.DOWN if wash else Vector3.UP
+	fx.spread=70
+	fx.initial_velocity_min=2
+	fx.initial_velocity_max=6
+	fx.position=p
+	add_child(fx)
+	fx.finished.connect(fx.queue_free)
+
+func _physics_process(dt):
+	if get_tree().paused:return
+	yaw+=dt*(pad.down(KEY_Q)-pad.down(KEY_F)-pad.axis(JOY_AXIS_RIGHT_X))*1.65
+	zoom=clampf(zoom+dt*pad.axis(JOY_AXIS_RIGHT_Y),.65,2.)
+	var c=car()
+	var motion=pad.motion(c!=null)
+	if c:
+		var hold=life.gate>=0 and life.timer<0
+		c.throttle=0. if hold else -motion.y
+		c.steer=motion.x
+		c.handbrake=pad.brake() or hold
+		life.tick(dt,flat(),c.linear_velocity.length(),c.slip,c.impact)
+		if c.impact>3:
+			burst(c.position-c.basis.z*1.9,false)
+			audio.hit=.65
+			shake=.22
+			Input.start_joy_vibration(0,.35,.6,.18)
+		c.impact=0.
+		if life.result:
+			say(life.result)
+			life.result=""
+		if c.position.y < -3:action("tow")
+	else:
+		var v=Vector3(motion.x,0,motion.y).limit_length().rotated(Vector3.UP,yaw)
+		pilot.walk(v*(5.8+life.level("Fitness")*.25 if pad.sprint() else 3.),dt)
+		life.data.xp.Fitness+=dt*pilot.velocity.length()*.15
+		if pilot.position.y < -3:pilot.position=Vector3(0,1,5)
+
+func camera(dt):
+	var p=actor().position
+	var vel=car().linear_velocity if car() else pilot.velocity
+	var focus=p+vel.limit_length(30)*.34
+	var distance=(19+vel.length()*.44 if car() else 14)*zoom
+	var pitch=.99
+	var turn=yaw
+	if ui.page in ["shop","title"]:
+		p=selected().position
+		pitch=.35 if ui.page=="shop" else .62
+		distance=6.9 if ui.page=="shop" else 13.
+		turn=-2.56
+		focus=p-Vector3.RIGHT.rotated(Vector3.UP,turn)*distance*.31
+	var rot=Vector3(-pitch,turn,0)
+	var t=minf(1,dt*7)
+	cam.rotation=Vector3(lerpf(cam.rotation.x,rot.x,t),lerp_angle(cam.rotation.y,turn,t),0)
+	cam.position=cam.position.lerp(focus+cam.basis.z*distance,t)
+	cam.h_offset=randf_range(-shake,shake)
+	shake=move_toward(shake,0,dt)
+	rain.position=p+Vector3.UP*15
+	ring.visible=life.gate>=0
+	ring.position=Vector3(goal().x,.28,goal().y)
+
+func _process(dt):
+	camera(dt)
+	if not ui.page:
+		expiry-=dt
+		if expiry<=0:notice=""
+		ui.update()
+	audio.mix(car(),state.night,!car() and pilot.velocity.length()>1,dt)
+	if capture:
+		frames+=1
+		if frames in [12,26,40,56,70,84]:
+			print("capture ",frames," fps ",Engine.get_frames_per_second()," draw ",Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)," process ",Performance.get_monitor(Performance.TIME_PROCESS))
+			get_viewport().get_texture().get_image().save_png("res://artifacts/%d.png"%frames)
+			match frames:
+				12:ui.menu("")
+				26:
+					interact()
+					interact()
+					action("shop")
+				40:
+					ui.menu("")
+					action("race")
+				56:
+					life.gate=-1
+					notice=""
+					car().position=Vector3(135,.85,29)
+					zoom=1.65
+					state.touch=true
+				70:
+					state.touch=false
+					state.night=false
+					settings()
+					car().position=Vector3(90,.85,-106)
+				84:get_tree().quit()
