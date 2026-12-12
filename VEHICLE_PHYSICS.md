@@ -56,3 +56,15 @@ Run `./run.sh --headless --fixed-fps 100 --script handling_test.gd` for the wet 
 The revised calibration trades 0.41 m of straight stopping distance for steering authority. Lock is measured when the left rear tread speed falls below 45% of chassis speed. An unassisted control retained 150 lock ticks. A separate spin fixture starts at 10 m/s sideways, 3 m/s forward and 1.3 rad/s yaw. With the brake held, it reached the stop threshold in 1.21 s before engaging reverse. These measurements cover one chassis and level pavement. They do not establish stopping distances across all surfaces, loads or upgrades.
 
 After parking, loading or towing, all four suspension rays refresh before the next tire force calculation. Cached ground contacts from a previous location could apply a large roll moment to the new pose. The sequential delivery test checks that the car remains upright after each return tow.
+
+## Mission II calibration
+
+TireShop supplies front/rear grip and skid wear multipliers. Road uses 1/1/1, sport 1.16/1.16/1.45 and slide 1.04/0.83/1.20. Below 10% tire health grip drops sharply. Free wheels integrate axle torque, differential coupling, braking and a 1.5 Nm drag torque without applying ground forces. The existing discrete wheel solver and chassis proxy remain. Failed engines and transmissions cut drive torque. Chassis-local acceleration direction estimates impact face. A positive Z impulse biases engine damage, a negative one gearbox damage and lateral impulses running gear. This cannot identify an exact contact patch.
+
+F3 when driving shows acceleration magnitude, yaw speed, steering, RPM and gear. Each wheel row shows compression (mm), normal load and longitudinal/lateral forces (N), slip angle (degrees), slip ratio, wheel speed (rad/s), applied torque and requested brake torque (Nm). Samples are reused each tick. The assisted braking reference is a wet stop from 20 m/s around 21.3 m with no sustained lock. Retain the 100 Hz tick until recalibrating combined forces and launch control at a different rate.
+
+## Split-grip braking
+
+The first right-side wet asphalt / left-side gravel test produced 54.17° peak yaw without steering. The assisted brake limiter now uses the opposite tire's prior coefficient plus 0.045 as a cap when the difference exceeds 0.22 and both contacts were loaded. Sampling the last complete axle avoids favoring whichever wheel runs first. This limits commanded brake torque, leaving actual road grip available for steering. The filter is off with assists disabled or handbrake engaged.
+
+The 20 m/s test now reaches 2.93° peak yaw, with 34.44 m forward travel before speed falls below 0.5 m/s, up from 25.53 m. Forward displacement understates path length when the vehicle yaws. The trade-off is intentional and warrants human review. The flat wet control remains at 21.26 m. Over a right-hand 80 mm strip, peak axle travel difference was 80 mm and peak absolute roll was 2.65°. All four wheels were loaded again at 1.5 s. See chassis_test.gd and artifacts/split-grip-before.log.

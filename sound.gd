@@ -1,5 +1,8 @@
 extends AudioStreamPlayer
+# Firing pulses per revolution, upper harmonic and exhaust level.
+const VOICES=[Vector3(1.5,.32,.27),Vector3(2.,.52,.38),Vector3(3.,.21,.64)]
 var phase=0.0
+var buf=PackedVector2Array()
 var chime_phase=0.
 var hit=0.0
 var tone=0.0
@@ -15,21 +18,31 @@ func mix(car,rain,walking,dt):
 	if not playing:return
 	update_traffic()
 	step-=dt
-	if walking and step<=0:
+	if walking and not get_tree().paused and step<=0:
 		step=.32
 		hit=.16
 	var p=get_stream_playback()
 	var n=p.get_frames_available()
-	var buf=PackedVector2Array()
 	buf.resize(n)
-	var hz=car.rpm/30 if car else 42.
-	var level=.055+.08*abs(car.throttle) if car else .014
-	var skid=.085 if car and car.slip>14 and car.linear_velocity.length()>5 else 0.
+	var voice:Vector3=VOICES[car.kind] if car else VOICES[0]
+	var hz=car.rpm*voice.x/60. if car else 42.
+	var load=absf(car.throttle) if car and not car.braking and car.shift<=0 else 0.
+	var level=.055+.08*load if car else .014
+	var upper=voice.y*(.65+.35*load)
+	var road=0.
+	if car:
+		if car.condition[0]<=0.:level=0.
+		road=minf(car.linear_velocity.length()/28.,1.)*(.018+.012*(car.loose[0]+car.loose[1]))
+	if get_tree().paused:
+		level=0.
+		rain=false
+		road=0.
+	var skid=.085 if not get_tree().paused and car and car.slip>14 and car.linear_velocity.length()>5 else 0.
 	for i in n:
 		phase=fmod(phase+TAU*hz/22050.,TAU*2)
 		var noise=randf_range(-1,1)
 		bass=lerpf(bass,noise,.044)
-		var v=level*(sin(phase)+sin(phase*2)*.38+sin(phase*.5)*.4)+noise*(.018*float(rain)+skid)+hit*(bass*2+noise*.27)+tone*sin(chime_phase)
+		var v=level*(sin(phase)+sin(phase*2)*upper+sin(phase*.5)*voice.z)+noise*(.018*float(rain)+skid+road)+hit*(bass*2+noise*.27)+tone*sin(chime_phase)
 		hit*=.998
 		chime_phase=fmod(chime_phase+.24,TAU)
 		tone*=.997

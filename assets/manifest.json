@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "external_assets": [],
+  "vehicles/kestrel.glb": {
+    "author": "OUTSHIFT project",
+    "generator": "tools/kestrel/generate.py",
+    "editable_scene": "tools/kestrel/Kestrel.blend",
+    "tools": ["Blender 4.3.2", "Godot 4.7.2"],
+    "transforms": ["metre-scale loft", "planar UV", "glTF Y-up export", "Godot generated mesh LOD"],
+    "distribution": "Original geometry and materials. No third-party asset attribution required."
+  }
+}

@@ -73,10 +73,46 @@ func run():
 		g.pad.holds.Slide=i>235 and i<280
 		if i==180:snap("driving")
 		if i==340:snap("drift")
-	for i in int(OS.get_environment("EXTRA_FRAMES")):await process_frame
+	report()
+	g.set_process(false)
+	g.ui.hud.hide()
+	c.park(Vector3(0,.62,0),0.)
+	g.cars[0].hide()
+	g.cars[2].hide()
+	g.rain.position=Vector3.UP*15
+	g.cam.position=Vector3(3.2,1.8,-4.55)
+	g.cam.look_at(Vector3(0,.74,0))
+	for i in 6:await process_frame
+	await snap("detail")
+	g.cars[0].show()
+	g.cars[2].show()
+	g.cam.position=Vector3(9,10,-16)
+	g.cam.look_at(Vector3(0,1.3,1.8))
+	for i in 5:await process_frame
+	await snap("facade")
+	for quality in [true,false]:
+		var duration=int(OS.get_environment("EXTRA_FRAMES"))
+		if duration<=0:break
+		g.state.quality=quality
+		g.settings()
+		g.ui.hud.show()
+		g.set_process(true)
+		g.camera(1.,true)
+		for i in 12:await process_frame
+		print("Stationary Motor Works quality ",quality," scale ",root.scaling_3d_scale)
+		ms.clear()
+		draws=0
+		physics=0.
+		peak=0
+		last=0
+		process_frame.connect(sample)
+		for i in duration:await process_frame
+		report()
+	g.close_game()
+
+func report():
 	process_frame.disconnect(sample)
 	var n=ms.size()
 	var total=ms.reduce(func(a,b):return a+b)
 	ms.sort()
 	print("n %d seconds %.2f fps %.2f p50 %.1f p95 %.1f p99 %.1f max %.1f over33 %d mean_draw %.1f physics_monitor_ms %.3f static_MB %.1f"%[n,total*.001,n*1000./total,ms[n/2],ms[int(n*.95)],ms[int(n*.99)],ms[-1],ms.filter(func(v):return v>33.33).size(),draws/(n+1),physics/(n+1),peak/1e6])
-	g.close_game()

@@ -250,6 +250,11 @@ func update():
 		if game.nav.route.size()>1 or not a.jobs.active:lines+=game.nav.cue(game.flat())+"\n"
 	if a.chain>0:lines+="  DRIFT   %d pts   %d°  \n"%[a.chain,c.slip if c else 0]
 	if game.debug:lines+="  %d fps   %.1f ms    %d draws    %d active bodies    %.0f MB    %d traffic  "%[Engine.get_frames_per_second(),Performance.get_monitor(Performance.TIME_PROCESS)*1000,Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),Performance.get_monitor(Performance.PHYSICS_3D_ACTIVE_OBJECTS),Performance.get_monitor(Performance.MEMORY_STATIC)/1e6,game.world.active_traffic+game.world.active_npcs]
+	if game.debug and c:
+		lines+="\n%.1f m/s²   yaw %+.1f°/s   steer %+.1f°   /   rpm %d   gear %d"%[c.acceleration.length(),rad_to_deg(c.angular_velocity.y),rad_to_deg(c.telemetry[0].steering),c.rpm,c.gear]
+		for i in 4:
+			var w=c.telemetry[i]
+			lines+="\n%s %dmm  %dN  Fx/y %d/%d  %+.1f°  %+.2f  %drad/s  %d/%dNm"%[["FL","FR","RL","RR"][i],w.travel*1000,w.load_n,w.longitudinal_n,w.lateral_n,rad_to_deg(w.slip_angle),w.ratio,c.spin[i],w.torque,w.brake]
 	info.text=lines.strip_edges()
 	info.visible=lines!=""
 	pin.visible=a.gate>=0 or (game.nav.route.size()>0 and game.nav.remaining>5)
@@ -307,6 +312,9 @@ func title_screen(d):
 	enter.add_theme_stylebox_override("normal",tint(Color("147c77")))
 	choice("Load save",game.action.bind("load"),146)
 	choice("New game",menu.bind("reset"),144)
+	if game.checkpoints.available():
+		line()
+		choice("Resume autosave",game.action.bind("resume_auto"),222)
 	if game.notice:note(game.notice,17,Color("f6bc75"))
 	section("MOTOR WORKS")
 	note("Collect the board beside the coupe. Craft an ECU at the
@@ -328,6 +336,7 @@ Space   Handbrake   R   Race       M   Map       Esc   Pause"
 	if d.best:note("Harbor Run     /     Personal best    %.2f s"%d.best,16,ICE)
 
 func menu(id):
+	if id=="":game.checkpoints.active=true
 	page=id
 	chart.visible=id=="map"
 	game.get_tree().paused=id!=""
@@ -397,12 +406,37 @@ func menu(id):
 			label(row,Vector2.ZERO,Vector2.ZERO,16).text="In pack   ×%d     /     Shop   $%d"%[d.bag.get(o.item,0),a.ITEMS[o.item][2]]
 		if a.gate>=0:note("Finish or cancel Harbor Run first.")
 		elif not game.near_shop():note("New orders available at Motor Works.")
+	elif id in ["tires","wash"]:
+		var c=game.selected()
+		choice("Motor Works",menu.bind("shop"),162)
+		choice("Orbit",game.inspect_car)
+		section(game.names[c.kind].to_upper()+"     /     "+("TIRE RACK" if id=="tires" else "WASH BAY"))
+		if id=="wash":
+			note("Dirt   %d%%"%roundi(c.dirt*100))
+			line()
+			var price="Detail kit" if d.bag.has("Detail") else "$%d"%a.quote(c,9)
+			choice("Clean   /   "+price,game.install.bind(9),255).disabled=c.dirt<=0
+		else:
+			var sets=game.TireShop.stock(d,c)
+			for key in game.TireShop.TYPES:
+				var tire=game.TireShop.TYPES[key]
+				var fitted=sets.mounted==key
+				var status="Buy   $%d"%tire.price
+				if sets.rack.has(key):status="Refit   %d%%"%sets.rack[key]
+				if fitted:status="Installed   %d%%"%c.condition[3]
+				line()
+				var fit=choice(tire.name+"     /     "+status,game.fit_tires.bind(key),360)
+				fit.disabled=fitted or (not sets.rack.has(key) and tire.price>d.cash)
+				note(tire.text,17,ICE)
 	elif id=="shop":
 		var c=game.selected()
 		note("%s    /    %s    /    Dirt %d%%"%[game.names[c.kind],["FWD","RWD","AWD"][c.kind],c.dirt*100])
 		choice("Parts & craft",menu.bind("pack"),182)
 		choice("Next car",game.cycle,130)
 		choice("Deliveries",menu.bind("deliveries"),135)
+		line()
+		choice("Tire rack",menu.bind("tires"),156)
+		choice("Orbit",game.inspect_car)
 		var pace=a.record(c.kind)
 		if pace.size():note("HARBOR RUN     /     Car best    %.2f s     •     District best    %.2f s"%[pace[-1],d.best],16,ICE)
 		section("SERVICE     /     CONDITION AND COST")
@@ -422,6 +456,9 @@ func menu(id):
 		section("PARTS     /     CURRENT → NEXT")
 		for i in a.PARTS.size():
 			if i%2==0:line()
+			if i==1:
+				choice("Tires   /   "+game.TireShop.TYPES[c.compound].name,menu.bind("tires"),305)
+				continue
 			var cost="ECU" if i==0 and not c.mods[0] and d.bag.has("ECU") else "$%d"%a.quote(c,i)
 			var b=choice("%s   %s   %s"%[a.PARTS[i],a.preview(c,i),cost],game.install.bind(i),305)
 			b.add_theme_font_size_override("font_size",16)

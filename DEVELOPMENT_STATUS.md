@@ -57,3 +57,15 @@ Next, assess the route cues, steering and braking on a physical controller and a
 Isolated archive of 22567519775b88ed3777e098add8671744fd1c86 passed all 14 regressions and pack smoke launch. Wet Kestrel stopped in 21.315 m with zero assisted lock ticks. Harbor Run completed in 62.4 simulated seconds. Godot 4.7.2 stable official, Linux x86_64, Blender 4.3.2 and CPU-rendered OpenGL. No Xcode or matching export templates here. See BACKLOG.md for the active plan.
 
 Baseline captures and measurements in artifacts/before. The initial workflow uses a pinned binary hash, fresh log directory per run, and the same check entry point locally. A fake 4.6 build was rejected. The revised Harbor Run test canceled via keyboard input, restarted and completed all gates for $250 in 62.4 s.
+
+## Mission II integration
+
+Starting revision 22567519775b88ed3777e098add8671744fd1c86. Baseline and CI milestone a3d01a8. Godot 4.7.2 remains the engine. The reviewed revision is preserved in history. See BACKLOG.md for the active plan, replacing the early prototype plan above.
+
+Separated vehicle visuals, camera, district construction and population, service, inventory and schema conversion. Added editable Blender coupe, Motor Works stations, compound rack, impact bias, airborne wheel integration, per-wheel diagnostics, controller selection and model-specific synthesis. Version 2 saves retain legacy reads. Automatic checkpoints are independent of manual saves. Fixed the hood intersection found in the inspection render. Adjusted the facade shot so the look-ahead ray no longer hides the workshop.
+
+The first local pass succeeded. Repeated ./tools/check.sh after rebuilding the GLB and refining controls, audio and wheel dynamics. The second run passed 47 script checks, 17 regressions, export and headless pack smoke. Rendered comparisons are under artifacts/before and artifacts/after. Tests and profiles are described in TEST_REPORT.md and PERFORMANCE.md. The first Apple task is DEVICE_CHECKLIST.md.
+
+## Final chassis and release check
+
+The new chassis fixture revealed 54.17° yaw on a split-grip stop. Prior-axle brake limiting reduced it to 2.93° at the cost of increased stopping distance. A clean checkout passed ./tools/check.sh with 48 script checks, 18 tests, export and smoke. Checked the external pack inspection script separately and observed the mounted slide tires, $250 balance and acceleration in the packaged game. See artifacts/after/rack.png and telemetry.png. The two stationary software rendering samples covered 245.99 seconds total. No Apple tools or physical GPU were available. Next Linux task is mirrored split-grip, side-impact and slalom coverage, followed by human evaluation of this braking trade-off.

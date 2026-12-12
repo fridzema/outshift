@@ -93,5 +93,12 @@ func run():
 	finger(g,0,Vector2(150,650),true)
 	drag(g,0,Vector2(220,650))
 	assert(g.pad.owner==-1)
+	assert(g.pad.scaled(.1)==0 and g.pad.scaled(-.12)==0)
+	assert(is_equal_approx(g.pad.scaled(-.56),-.5) and g.pad.scaled(1)==1)
+	var motion=InputEventJoypadMotion.new()
+	motion.device=3
+	motion.axis_value=.8
+	g.pad.event(motion)
+	assert(g.pad.controller==3)
 	print("MULTITOUCH PASS")
 	quit()

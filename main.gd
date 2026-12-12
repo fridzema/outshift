@@ -2,6 +2,8 @@ extends Node3D
 const names=["Vela Compact","Kestrel R320","Atlas Utility"]
 var quality_fps=60 if OS.has_feature("macos") else 30
 var life=preload("career.gd").new()
+const TireShop=preload("res://tire_shop.gd")
+var checkpoints=preload("res://src/persistence/checkpoints.gd").new()
 var state=life.data
 var nav=preload("navigation.gd").new()
 var pad=preload("controls.gd").new()
@@ -85,6 +87,7 @@ func _ready():
 	audio.attach_district(world)
 	if audio.playing:get_tree().auto_accept_quit=false
 	add_child(ui)
+	checkpoints.enable(self)
 	ui.init(self)
 	state.touch=OS.has_feature("mobile")
 	defaults()
@@ -92,7 +95,12 @@ func _ready():
 	ui.menu("title")
 
 func _notification(what):
-	if what==NOTIFICATION_WM_CLOSE_REQUEST:close_game()
+	if not is_node_ready():return
+	if what==NOTIFICATION_APPLICATION_PAUSED:
+		checkpoints.suspend(self)
+	elif what==NOTIFICATION_WM_CLOSE_REQUEST:
+		checkpoints.save(self)
+		close_game()
 
 func close_game():
 	if closing:return
@@ -164,6 +172,7 @@ func restore():
 		c.condition=v[2].duplicate()
 		c.dirt=v[3]
 		c.mods=v[4].duplicate()
+		TireShop.apply(state,c)
 		c.refresh()
 	pilot.position=vec(state.pos)
 	pilot.velocity=Vector3.ZERO
@@ -192,6 +201,7 @@ func save_game(path=life.PATH):
 
 func reset_game():
 	var previous=state
+	world.reset_props()
 	life=preload("career.gd").new()
 	state=life.data
 	for key in ["touch","night","quality","assist"]:state[key]=previous[key]
@@ -270,9 +280,16 @@ func item(k,op):
 	ui.menu("pack")
 	ui.panel.get_parent().set_deferred("scroll_vertical",offset)
 
+func fit_tires(key):
+	var ok=near_shop() and TireShop.swap(state,selected(),key)
+	say("Tires installed   /   Previous set stored" if ok else "Check cash or location")
+	if ok:checkpoints.save(self)
+	ui.menu("tires")
+
 func install(i):
 	var done=life.service(selected(),i)
 	say("Service complete" if done else "Check funds or condition")
+	if done:checkpoints.save(self)
 	if done and i==9:burst(selected().position+Vector3.UP*2,true)
 	ui.menu("shop")
 func cycle():
@@ -300,7 +317,8 @@ func salvage(id,p,broken=false):
 	drop(k,p+Vector3.UP*1.1)
 
 func context():
-	if flat().distance_to(Vector2(0,8.6))<2.1:return "Door"
+	for key in world.STATIONS:
+		if flat().distance_to(world.STATIONS[key])<2.:return key
 	if closest(world.benches,1.9):return "Bench"
 	for id in world.crates:
 		var b=world.crates[id]
@@ -315,7 +333,7 @@ func prompt():
 	var b=closest(drops,2.)
 	if b:return "E   Collect "+b.get_meta("key")
 	var use=context()
-	if use=="Door":return "E    Open workshop"
+	if use in world.STATIONS:return "E    "+use+" station"
 	if use=="Bench":return "E    Workbench & locker"
 	if use:return "E    Search crate"
 	var c=closest(cars,4.7)
@@ -353,7 +371,15 @@ func interact():
 			else:say("Pack full")
 			return
 		var use=context()
-		if use=="Door":return action("shop")
+		if use=="Inventory":return action("pack")
+		if use=="Service":return action("shop")
+		if use=="Wash":
+			var nearby=closest(cars,14.)
+			if nearby:
+				index=nearby.kind
+				ui.menu("wash")
+			else:say("Park a car at Motor Works")
+			return
 		if use=="Bench":return action("pack")
 		if use:
 			salvage(use,world.crates[use].position)
@@ -394,10 +420,12 @@ func action(id):
 		return
 	match id:
 		"save":
+			if not checkpoints.active:return
 			say("Saved" if save_game() else "Write failed")
 			ui.menu("")
-		"load":
-			if life.read_save():
+		"load","resume_auto":
+			var path=life.PATH if id=="load" else checkpoints.path
+			if path and life.read_save(path):
 				if OS.has_feature("mobile"):life.data.touch=true
 				restore()
 				ui.menu("")
@@ -481,9 +509,10 @@ func _physics_process(dt):
 			burst(c.position-c.basis.z*1.9,false)
 			audio.hit=.65
 			shake=.22
-			Input.start_joy_vibration(0,.35,.6,.18)
+			Input.start_joy_vibration(pad.controller,.35,.6,.18)
 		c.impact=0.
 		if life.result:
+			checkpoints.save(self)
 			say(life.result)
 			life.result=""
 		if c.position.y < -3:action("tow")
@@ -495,33 +524,13 @@ func _physics_process(dt):
 			pilot.position=Vector3(0,1,5)
 			pilot.reset_physics_interpolation()
 
+var rig=preload("res://src/chase_camera.gd").new()
+
 func camera(dt,snap=false):
-	var p=actor().position if snap else actor().get_global_transform_interpolated().origin
-	var vel=car().linear_velocity if car() else pilot.velocity
-	var focus=p+vel.limit_length(30)*.34
-	var distance=(19+vel.length()*.44 if car() else 14)*zoom
-	var pitch=.99
-	var turn=yaw
-	if ui.page in ["shop","title"]:
-		p=selected().position
-		pitch=.42 if ui.page=="shop" else .62
-		distance=9.6 if ui.page=="shop" else 13.
-		turn=-2.56
-		# Keep the selected car centered in the unobstructed viewport.
-		var panel=ui.panel.get_parent()
-		var right_edge=panel.position.x+panel.size.x
-		var offset=right_edge/ui.size.y*tan(deg_to_rad(cam.fov*.5))
-		focus=p-Vector3.RIGHT.rotated(Vector3.UP,turn)*distance*offset
-	var rot=Vector3(-pitch,turn,0)
-	var t=1. if snap else 1.-exp(-dt*(12. if ui.page else 7.))
-	cam.rotation=Vector3(lerpf(cam.rotation.x,rot.x,t),lerp_angle(cam.rotation.y,turn,t),0)
-	cam.position=cam.position.lerp(focus+cam.basis.z*distance,t)
-	cam.h_offset=randf_range(-shake,shake)
-	shake=move_toward(shake,0,dt)
-	rain.position=p+Vector3.UP*15
-	ring.visible=life.gate>=0 or life.jobs.active!="" or nav.selected!=""
-	ring.mesh.material.emission=Color("ff9933" if life.jobs.active else "54ffe3")
-	ring.position=Vector3(goal().x,.28,goal().y)
+	rig.update(self,dt,snap)
+
+func inspect_car():
+	rig.orbit=wrapf(rig.orbit+PI/2,-PI,PI)
 
 func _process(dt):
 	camera(dt)

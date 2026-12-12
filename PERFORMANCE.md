@@ -1,4 +1,31 @@
-# Performance evidence
+# Mission II measurements
+
+Linux x86_64, Intel Xeon Platinum 8573C, Godot 4.7.2, Mesa 25.0.7 llvmpipe LLVM 19.1.7 software OpenGL compatibility renderer, X11 1280 × 720, dummy audio. No hardware graphics device, Metal, GPU counters, battery or thermal data. X11 reported unsupported V-Sync. All intervals are wall-clock times. Fixed FPS sets simulated delta for repeatable input. It does not impose that speed on software rendering.
+
+| Scene | Intervals | s | FPS | p50 ms | p95 ms | p99 ms | max ms | >33 ms | mean draws | physics monitor ms | peak static MB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 2256751 mixed |67|24.47|2.74|206.2|773.2|3971.6|3971.6|67|269.6|1.835|68.3|
+| Mission II mixed |67|18.72|3.58|213.4|735.1|743.1|743.1|67|276.1|2.090|68.8|
+| Motor Works quality |349|153.89|2.27|416.3|551.2|570.8|591.5|349|483.2|1.026|68.7|
+| Motor Works performance |349|92.10|3.79|258.4|313.6|362.1|386.1|349|432.7|1.386|68.7|
+
+The mixed run includes eight PNG readbacks, shader warmup and changing scenes. Mean draws rose by 6.5 and median time rose by 7.2 ms. A single long baseline interval dominates the FPS difference. No speedup claim follows from these short runs. Captures had 2–5 nearby NPCs and 9–143 active bodies including startup settling. The two stationary samples exclude readbacks and follow 12 warmup frames per mode. Quality ran first. Other headless tests overlapped part of the timing run on this shared host. Captures precede the final airborne and split-grip changes, controller and audio edits. The sustained run profiles the revised visuals. Neither mode reached target here.
+
+Reproduce on a graphical desktop with a fresh output name under artifacts. The first 67 intervals correspond to the matched scenes. Detail and facade are additional inspection angles.
+
+```sh
+EXTRA_FRAMES=350 ./run.sh --audio-driver Dummy --fixed-fps 13 --quit-after 1200 --script benchmark_test.gd -- review
+for hz in 60 100 120; do
+  ./run.sh --headless --fixed-fps "$hz" --script rate_test.gd -- "$hz"
+done
+```
+
+At 60/100/120 Hz, Kestrel four-second speeds were 16.48/17.55/17.74 m/s and wet stops to below 0.5 m/s were 21.46/21.26/21.24 m. The 60 Hz calibration loses about 6% acceleration by this measure. Keep 100 Hz. The handling regression uses a different stop threshold. See artifacts/rates.log, before.log and after.log.
+
+Performance uses 75% render scale, 39 m directional shadow distance and 520 rain particles. Quality uses full scale, 72 m and 1,400. The mobile targets remain 60 and 30 FPS. Both need device measurements. Investigate Motor Works material batches and transparency before changing physics. See DEVICE_CHECKLIST.md for Metal drawable waits.
+
+## Historical measurements from earlier revisions
+
 
 The compiled pack rendered at 1280 × 720 with Mesa 25.0.7 llvmpipe LLVM 19.1.7 software OpenGL using the compatibility renderer. These are snapshots of engine monitors during the short quality-mode capture, not averages or GPU timings.
 

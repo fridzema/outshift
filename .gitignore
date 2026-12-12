@@ -9,3 +9,5 @@ build/
 *.mobileprovision
 /OUTSHIFT.bundle
 *.blend1
+/artifacts/preview/
+/artifacts/preview.log

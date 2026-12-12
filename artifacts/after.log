@@ -1,0 +1,59 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Started Project initialization (5 steps)[39m[0m
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Scanning file structure...[39m[0m
+[  16% ] [90m[1mfirst_scan_filesystem[22m | Loading global class names...[39m[0m
+[  33% ] [90m[1mfirst_scan_filesystem[22m | Verifying GDExtensions...[39m[0m
+[  50% ] [90m[1mfirst_scan_filesystem[22m | Creating autoload scripts...[39m[0m
+[  66% ] [90m[1mfirst_scan_filesystem[22m | Initializing plugins...[39m[0m
+[  83% ] [90m[1mfirst_scan_filesystem[22m | Starting file scan...[39m[0m
+[92m[ DONE ][39m [1mfirst_scan_filesystem[22m
+[0m
+[   0% ] [90m[1mreimport[22m | Started (Re)Importing Assets (1 steps)[39m[0m
+[   0% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   0% ] [90m[1mreimport[22m | Executing pre-reimport operations...[39m[0m
+[   0% ] [90m[1mpreload_reimporting_scene[22m | Started Preparing scenes for reload (1 steps)[39m[0m
+[   0% ] [90m[1mpreload_reimporting_scene[22m | Analyzing scene [empty][39m[0m
+[  50% ] [90m[1mpreload_reimporting_scene[22m | Preparation done.[39m[0m
+[92m[ DONE ][39m [1mpreload_reimporting_scene[22m
+[0m
+[   0% ] [90m[1mreimport[22m | kestrel.glb[39m[0m
+[   0% ] [90m[1mimport[22m | Started Import Scene (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importing Scene...[39m[0m
+[   1% ] [90m[1mimport[22m | Running Custom Script...[39m[0m
+[  99% ] [90m[1mimport[22m | Saving...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  50% ] [90m[1mreimport[22m | Finalizing Asset Import...[39m[0m
+[92m[ DONE ][39m [1mreimport[22m
+[0m
+[   0% ] [90m[1mreimport[22m | Started (Re)Importing Assets (1 steps)[39m[0m
+[   0% ] [90m[1mreimport[22m | Executing post-reimport operations...[39m[0m
+[92m[ DONE ][39m [1mreimport[22m
+[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Started Loading editor (5 steps)[39m[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Loading editor layout...[39m[0m
+[  16% ] [90m[1mloading_editor_layout[22m | Loading docks...[39m[0m
+[92m[ DONE ][39m [1mloading_editor_layout[22m
+[0m
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+llvmpipe (LLVM 19.1.7, 256 bits) gl_compatibility (1280, 720) quality true
+works speed 0 slip 0 npcs 2 bodies 143.0
+garage speed 0.00936201307923 slip 0.0 npcs 2 bodies 143.0
+coupe speed 0.05210417881608 slip 0.00000000000081 npcs 2 bodies 141.0
+day speed 0.02084618061781 slip 0.00000000000273 npcs 3 bodies 9.0
+rain speed 0.00267498102039 slip 0.0000000000008 npcs 3 bodies 9.0
+touch speed 0.00022042119235 slip 0.00000000000113 npcs 3 bodies 9.0
+driving speed 9.24458789825439 slip 0.00020309318102 npcs 5 bodies 15.0
+drift speed 8.37349891662598 slip 50.4369574119735 npcs 5 bodies 13.0
+n 67 seconds 18.72 fps 3.58 p50 213.4 p95 735.1 p99 743.1 max 743.1 over33 67 mean_draw 276.1 physics_monitor_ms 2.090 static_MB 68.8
+detail speed 0.00338948820718 slip 0.01605669084292 npcs 2 bodies 10.0
+facade speed 0.00010928027041 slip 0.00111587040466 npcs 2 bodies 10.0
+Stationary Motor Works quality true scale 1.0
+n 349 seconds 153.89 fps 2.27 p50 416.3 p95 551.2 p99 570.8 max 591.5 over33 349 mean_draw 483.2 physics_monitor_ms 1.026 static_MB 68.7
+Stationary Motor Works quality false scale 0.75
+n 349 seconds 92.10 fps 3.79 p50 258.4 p95 313.6 p99 362.1 max 386.1 over33 349 mean_draw 432.7 physics_monitor_ms 1.386 static_MB 68.7

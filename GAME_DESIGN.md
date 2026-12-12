@@ -17,3 +17,9 @@ The same ECU can be installed for more torque or delivered to Tide Salvage for $
 The player can navigate to seven fixed stops without taking a job. Streets connect the garage, fuel station, drift pad and salvage lot to the harbor, hotel and foundry. Active orders reserve the navigation display for the customer. Drivers may take shortcuts. Only the stop and delivery rules affect payment.
 
 The race HUD compares cumulative checkpoint times with the player's fastest complete lap for that car model. This keeps the comparison tied to a single real run. A tuning change keeps the old reference. A canceled or slower run leaves it intact. The overall best remains available across cars.
+
+## Motor Works and tire ownership
+
+On foot the three marked stations open storage and crafting, service, and washing. The car closest to the station is selected first. Each model has its own tire rack. Buying a set stores the removed one with its remaining health. Refit for free and pay to service the mounted tires. Arden R1 is the stock set, S4 costs $85 for more grip and faster wear, and Kite D2 costs $70 for a more mobile rear axle. The original binary upgrades remain on other slots.
+
+Service, Detail and ECU ingredients cost $47, $17 and $26 at retail with reusable tools. Finished items cost $64, $24 and $55. Washing without a kit costs $25. A service kit makes most sense after heavy damage. Individual repairs are often cheaper for small impacts.

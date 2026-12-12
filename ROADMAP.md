@@ -1,6 +1,6 @@
 # Next milestones
 
-1. Validate the unsigned Xcode project on provisioned phones and tablets, including frame pacing, cutout margins, touch comfort and thermal load. If a Unity deliverable remains required, obtain a licensed Unity 6 workstation. Reproduce the chassis bench and full route in PhysX before migrating the district, controls and career data to URP. Preserve the runnable reference while comparing handling.
-2. Run human handling sessions. Tune steering recovery, reverse engagement, camera obstruction and mobile thumb reach. Record route consistency, drift success and controller feedback.
-3. Profile on target hardware. Establish a sustained frame budget, validate safe areas, temperature and memory. Add adaptive render scaling and tune mesh, shadow and light budgets from traces.
-4. Replace procedural stand-ins with authored vehicle panels, urban materials and animated people. Extend spatial audio to player effects and add item condition and richer salvage. Harden save migrations and restoration of world changes.
+1. Re-export on macOS and capture Metal traces on iPhone 13 Pro Max and an iPad. Run DEVICE_CHECKLIST.md. Prioritize drawable stalls, shader compilation, fill rate and frame pacing. Establish per-pass budgets before changing render scale or physics.
+2. Run human controller and touch sessions on Harbor Run and the skidpad. Record lap variance, steering corrections and visibility through a slide. Add repeatable mirrored split-grip, slalom and lateral-impact scenarios. Review high-speed camera and low obstructions.
+3. Build on the Kestrel pipeline with separate brake calipers, cabin glazing, unwrapped panels and authored wheel LODs. Improve the walking approach and lighting at Motor Works. Measure the impact of its extra draws.
+4. Separate race state and static chassis definitions. Make input bindings and deadzones editable and persistent. Extend the component rack to interchangeable gearing and model compatibility. Playtest repair prices and resource scarcity before adding vehicle purchases.

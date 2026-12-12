@@ -1,3 +1,40 @@
+# Mission II verification
+
+Baseline 22567519775b88ed3777e098add8671744fd1c86 passed its original 14 headless regressions, export and pack startup in an isolated source tree. Engine 4.7.2.stable.official.ed1daf0bf on Linux x86_64. The revised launcher also rejected a mock 4.6 binary.
+
+## Clean build
+
+Ran ./tools/check.sh against a new checkout of the staged files, with no imported project cache or player saves. It exited 0 after import, 48 GDScript checks, 18 headless regressions, resource export and a 10-frame pack launch. No warning or error matches in that run. A separate inspection script added outside the pack was checked individually and exercised against that same pack. Hosted GitHub Actions was not run. The upstream download step remains untested on hosted runners.
+
+The final resource pack SHA-256 is `1bcc0414570ecc1d1cccef3732ef35c347d45574b3dac517c3b241e78d2473f9`. CI generates fresh results under build/check. The selected regression logs are in artifacts, one per script with the _test suffix removed.
+
+| Coverage | Executed result |
+|---|---|
+| drive, handling, surface | Drive and handling logs byte-identical to baseline. Four-second speeds 15.6, 17.5, 18.2 m/s and slide angles at tick 700 of 21°, 49°, 26°. Wet stop 21.315 m with zero locked ticks. Gravel and wet soil slower than road. |
+| route, split, drift | Synthetic keyboard cancellation and restart, all eight gates, time 62.4 s, $250 reward, XP and best record checked. Split and drift tests passed. |
+| world_check, prop_reset, recovery, impact | 43 occlusion volumes. Two resets of 128 props over eight types. Tow and crate impact passed. |
+| flow, acceptance | Collected supplies, drifted, earned $7, hit a crate, installed crafted ECU, repaired, washed and reloaded. Final acceptance balance $271. |
+| delivery, navigation | Delivery settlement and all three client routes passed. |
+| input, save | Synthetic multitouch, inset layouts, deadzone and active controller selection. Legacy migration, malformed fields, fractional mods, backup retention, unknown version protection and recipe prices. |
+| component | All three stations, rack ownership, health, checkpoint recovery, suspension of active session, directional damage, failed engine and repair, free wheel spin and handbrake. |
+| chassis | Mixed gravel and asphalt braking plus 80 mm one-sided raised strip. See VEHICLE_PHYSICS.md for measured trade-offs. |
+
+## Rendered evidence
+
+Compared actual 1280 × 720 engine renders in artifacts/before and artifacts/after. The matched filenames are coupe, works, garage, day, rain, touch, driving and drift. The coupe take includes some camera blending. The after-only detail and facade takes lock the camera. Blender regeneration and geometry assertions passed. Blender reported an unavailable optional Draco encoder and a read-only extensions cache. Export used standard uncompressed glTF.
+
+The final pack was also run graphically via the external inspection script. The session picked up the board, entered the Kestrel, fitted Kite D2 for $70 and accelerated to 3.98 m/s. See artifacts/pack-inspection.log and the after/rack.png and after/telemetry.png captures. The X11 driver rejected V-Sync. Software rendering and dummy audio leave physical controls, sound, enjoyment, power use and Apple behavior unverified. These tests use scripted inputs and direct fixture setup in addition to key and touch events.
+
+```sh
+./tools/check.sh
+mkdir -p build/inspection
+EVIDENCE="$PWD/build/inspection" ./run.sh --main-pack artifacts/OUTSHIFT.pck --audio-driver Dummy --fixed-fps 13 --quit-after 80 --script "$PWD/tools/kestrel/inspect.gd"
+```
+
+See PERFORMANCE.md for comparison commands. See DEVICE_CHECKLIST.md for outstanding platform work.
+
+## Historical records from earlier revisions
+
 # Verification — 2026-12-12 UTC
 
 Linux x86_64, Godot 4.7.2 stable official ed1daf0bf. The project was imported, exported to artifacts/OUTSHIFT.pck with compiled GDScript and smoke launched headlessly and via OpenGL on dummy X11. The first sandboxed editor invocation logged blocked TCP listeners. The final permitted pack run finished without these errors. The graphical driver rejected V-Sync. See artifacts/pack.log and render.log.
