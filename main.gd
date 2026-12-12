@@ -1,5 +1,6 @@
 extends Node3D
 const names=["Vela Compact","Kestrel R320","Atlas Utility"]
+var quality_fps=60 if OS.has_feature("macos") else 30
 var life=preload("career.gd").new()
 var state=life.data
 var pad=preload("controls.gd").new()
@@ -23,9 +24,11 @@ var expiry=0.
 var ring=MeshInstance3D.new()
 var capture=OS.get_cmdline_user_args().has("capture")
 var frames=0
+var closing=false
 
 func _ready():
 	process_mode=PROCESS_MODE_ALWAYS
+	cam.physics_interpolation_mode=PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(cam)
 	cam.environment=env
 	cam.fov=49
@@ -53,17 +56,19 @@ func _ready():
 	rain.initial_velocity_min=20
 	rain.initial_velocity_max=24
 	rain.cast_shadow=0
+	rain.physics_interpolation_mode=PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(rain)
 	ring.mesh=TorusMesh.new()
 	ring.mesh.inner_radius=4.5
 	ring.mesh.outer_radius=5.
 	ring.mesh.material=glow(Color("54ffe3"))
+	ring.physics_interpolation_mode=PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(ring)
 	ring.visible=false
 	world=load("res://world.gd").new()
 	world.process_mode=PROCESS_MODE_PAUSABLE
 	add_child(world)
-	world.shattered.connect(salvage,CONNECT_DEFERRED)
+	world.shattered.connect(salvage.bind(true),CONNECT_DEFERRED)
 	pilot.process_mode=PROCESS_MODE_PAUSABLE
 	pilot.position=Vector3(0,.2,4)
 	add_child(pilot)
@@ -75,12 +80,23 @@ func _ready():
 		add_child(c)
 		cars.append(c)
 	add_child(audio)
+	audio.attach_district(world)
+	if audio.playing:get_tree().auto_accept_quit=false
 	add_child(ui)
 	ui.init(self)
 	state.touch=OS.has_feature("mobile")
 	defaults()
 	restore()
 	ui.menu("title")
+
+func _notification(what):
+	if what==NOTIFICATION_WM_CLOSE_REQUEST:close_game()
+
+func close_game():
+	if closing:return
+	closing=true
+	await audio.shutdown()
+	get_tree().quit()
 
 func glow(col):
 	var m=StandardMaterial3D.new()
@@ -107,34 +123,26 @@ func selected():return cars[index]
 
 func restore():
 	state=life.data
+	world.restore_crates(state.shattered)
 	life.gate=-1
 	life.chain=0
 	for k in 3:
 		var c=cars[k]
 		var v=state.cars[k]
-		c.position=vec(v[0])
-		c.rotation=Vector3.UP*v[1]
-		c.previous=Vector3.ZERO
-		c.spin.fill(0.)
-		c.gear=1
-		c.impact=0.
-		c.linear_velocity=Vector3.ZERO
-		c.angular_velocity=Vector3.ZERO
+		c.park(vec(v[0]),v[1])
 		c.condition=v[2].duplicate()
 		c.dirt=v[3]
 		c.mods=v[4].duplicate()
-		c.throttle=0.
-		c.steer=0.
-		c.handbrake=true
 		c.refresh()
 	pilot.position=vec(state.pos)
 	pilot.velocity=Vector3.ZERO
+	pilot.reset_physics_interpolation()
 	seat(int(state.seat))
 	for b in drops:b.queue_free()
 	drops.clear()
 	for entry in state.drops:drop(entry[0],vec(entry[1]))
 	settings()
-	camera(1.)
+	camera(1.,true)
 
 func seat(k):
 	state.seat=k
@@ -151,8 +159,10 @@ func save_game(path=life.PATH):
 	return life.write(path)
 
 func reset_game():
+	var previous=state
 	life=preload("career.gd").new()
 	state=life.data
+	for key in ["touch","night","quality","assist"]:state[key]=previous[key]
 	defaults()
 	restore()
 	ui.menu("")
@@ -177,7 +187,7 @@ func settings():
 		c.assists=state.assist
 		c.wet=night
 	get_viewport().scaling_3d_scale=1. if state.quality else .75
-	Engine.max_fps=30 if state.quality else 60
+	Engine.max_fps=quality_fps if state.quality else 60
 
 func toggle(k):
 	state[k]=!state[k]
@@ -206,6 +216,7 @@ func drop(key,p):
 	b.add_child(l)
 	add_child(b)
 	b.position=p
+	b.reset_physics_interpolation()
 	drops.append(b)
 
 func say(msg):
@@ -247,7 +258,10 @@ func closest(list,dist):
 			best=b
 	return best
 
-func salvage(id,p):
+func salvage(id,p,broken=false):
+	if broken:
+		if world.crates.has(id):return # Restored before the deferred signal arrived.
+		if not id in state.shattered:state.shattered.append(id)
 	if id in state.opened:return
 	state.opened.append(id)
 	var k=["Steel","Rubber","Oil","Filter","Bearing","Bolt","Wire","Board"][id.hash()%8]
@@ -263,6 +277,7 @@ func context():
 
 func prompt():
 	if notice:return notice
+	if car() and life.gate>=0:return "R  Cancel run     Space  Handbrake     T  Tow"
 	if car():return "E  Exit     R  Harbor Run     "+("G  Workshop" if near_shop() else "T  Tow to G")
 	var b=closest(drops,2.)
 	if b:return "E   Collect "+b.get_meta("key")
@@ -288,6 +303,7 @@ func interact():
 				c.steer=0.
 				c.handbrake=true
 				pilot.position=p
+				pilot.reset_physics_interpolation()
 				life.gate=-1
 				life.chain=0
 				seat(-1)
@@ -313,7 +329,28 @@ func interact():
 		var c=closest(cars,4.7)
 		if c:
 			seat(c.kind)
-			say(names[index]+"   /   W accelerate    S brake    R race")
+			say(names[index] if state.touch else names[index]+"   /   W accelerate    S brake    R race")
+
+func tow(c):
+	# Check the full parking space down to the tires, including loose parts.
+	var query=PhysicsShapeQueryParameters3D.new()
+	query.shape=BoxShape3D.new()
+	query.shape.size=Vector3(c.spec.width+.5,2.2,c.spec.length+.5)
+	query.exclude=[c.get_rid()]
+	var space=get_world_3d().direct_space_state
+	for z in [-6,0]:
+		for i in 3:
+			var x=((c.kind+i)%3-1)*4
+			query.transform=Transform3D(Basis(),Vector3(x,1.15,z))
+			if not space.intersect_shape(query,1).is_empty():continue
+			c.park(Vector3(x,c.spec.height,z),0.)
+			life.gate=-1
+			life.chain=0
+			shake=0.
+			camera(1.,true)
+			say("Back at Motor Works" if state.touch else "Back at Motor Works   /   G  Workshop")
+			return
+	say("Garage bays occupied   /   Try again later")
 
 func action(id):
 	if id=="pause":
@@ -325,6 +362,7 @@ func action(id):
 			ui.menu("")
 		"load":
 			if life.read_save():
+				if OS.has_feature("mobile"):life.data.touch=true
 				restore()
 				ui.menu("")
 				say("Restored")
@@ -348,15 +386,9 @@ func action(id):
 			if car():
 				life.gate=0 if life.gate<0 else -1
 				life.timer=-3.
-				say("Harbor Run   /   Follow the green gates")
+				say("Harbor Run   /   Follow the green gates" if life.gate>=0 else "Harbor Run cancelled")
 		"tow":
-			if car():
-				car().position=Vector3((state.seat-1)*4,1,-6)
-				car().rotation=Vector3.ZERO
-				car().linear_velocity=Vector3.ZERO
-				car().angular_velocity=Vector3.ZERO
-				life.gate=-1
-				life.chain=0
+			if car():tow(car())
 		"rotate":yaw+=PI/4
 		"zoom":zoom=zoom+.25 if zoom<1.6 else .75
 
@@ -390,6 +422,7 @@ func burst(p,wash):
 
 func _physics_process(dt):
 	if get_tree().paused:return
+	world.traffic_center=actor().position
 	yaw+=dt*(pad.down(KEY_Q)-pad.down(KEY_F)-pad.axis(JOY_AXIS_RIGHT_X))*1.65
 	zoom=clampf(zoom+dt*pad.axis(JOY_AXIS_RIGHT_Y),.65,2.)
 	var c=car()
@@ -414,10 +447,12 @@ func _physics_process(dt):
 		var v=Vector3(motion.x,0,motion.y).limit_length().rotated(Vector3.UP,yaw)
 		pilot.walk(v*(5.8+life.level("Fitness")*.25 if pad.sprint() else 3.),dt)
 		life.data.xp.Fitness+=dt*pilot.velocity.length()*.15
-		if pilot.position.y < -3:pilot.position=Vector3(0,1,5)
+		if pilot.position.y < -3:
+			pilot.position=Vector3(0,1,5)
+			pilot.reset_physics_interpolation()
 
-func camera(dt):
-	var p=actor().position
+func camera(dt,snap=false):
+	var p=actor().position if snap else actor().get_global_transform_interpolated().origin
 	var vel=car().linear_velocity if car() else pilot.velocity
 	var focus=p+vel.limit_length(30)*.34
 	var distance=(19+vel.length()*.44 if car() else 14)*zoom
@@ -425,12 +460,16 @@ func camera(dt):
 	var turn=yaw
 	if ui.page in ["shop","title"]:
 		p=selected().position
-		pitch=.35 if ui.page=="shop" else .62
-		distance=6.9 if ui.page=="shop" else 13.
+		pitch=.42 if ui.page=="shop" else .62
+		distance=9.6 if ui.page=="shop" else 13.
 		turn=-2.56
-		focus=p-Vector3.RIGHT.rotated(Vector3.UP,turn)*distance*.31
+		# Keep the selected car centered in the unobstructed viewport.
+		var panel=ui.panel.get_parent()
+		var right_edge=panel.position.x+panel.size.x
+		var offset=right_edge/ui.size.y*tan(deg_to_rad(cam.fov*.5))
+		focus=p-Vector3.RIGHT.rotated(Vector3.UP,turn)*distance*offset
 	var rot=Vector3(-pitch,turn,0)
-	var t=minf(1,dt*7)
+	var t=1. if snap else 1.-exp(-dt*(12. if ui.page else 7.))
 	cam.rotation=Vector3(lerpf(cam.rotation.x,rot.x,t),lerp_angle(cam.rotation.y,turn,t),0)
 	cam.position=cam.position.lerp(focus+cam.basis.z*distance,t)
 	cam.h_offset=randf_range(-shake,shake)
@@ -471,4 +510,4 @@ func _process(dt):
 					state.night=false
 					settings()
 					car().position=Vector3(90,.85,-106)
-				84:get_tree().quit()
+				84:close_game()

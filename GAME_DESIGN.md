@@ -5,3 +5,5 @@ The garage forecourt is the home base. Three loan-free cars let players learn th
 The Harbor Run visits eight ordered gates on a roughly 720 m route. Finish for $250 and 100 driving XP. Practice short drifts anywhere. Angle, elapsed time and speed build points. A severe impact forfeits the chain. The workshop offers cash service or kits. Removing an upgrade returns the vehicle to stock without a refund. Recipes keep the first tool and consume the remaining ingredients. The service kit repairs all six systems. Detail removes dirt. An ECU substitutes for the engine upgrade fee.
 
 Each 100 XP advances a skill through five levels. Driving improves drift pay, mechanics reduces repair prices, engineering lowers upgrade cost and fitness increases carry weight and speed. There is no forced storyline or online progression.
+
+Motor Works lists the next change beside each installed part. Drivers can buy a repair for one damaged component, pay for all damage, or use a crafted Service kit for a complete repair. The torque preview uses nominal peak output. Actual wheel torque also depends on RPM, gearing, traction and condition.

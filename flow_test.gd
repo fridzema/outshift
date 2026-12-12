@@ -37,7 +37,18 @@ func run():
 	game.action("use")
 	assert(s.seat==1)
 	game.action("race")
-	for p in a.ROUTE:a.tick(4.,p,10.,0.,0.)
+	game.ui.update()
+	assert(game.ui.info.text.contains("3") and not game.ui.info.text.contains("-3.00"))
+	game.action("race")
+	assert(a.gate==-1 and not game.notice.contains("Follow"))
+	game.action("race")
+	a.timer=0.
+	for i in a.ROUTE.size():
+		game.ui.update()
+		if i==1:assert(game.ui.info.text.contains("LEFT"))
+		if i==3:assert(game.ui.info.text.contains("RIGHT"))
+		if i==7:assert(game.ui.info.text.contains("FINISH"))
+		a.tick(4.,a.ROUTE[i],10.,0.,0.)
 	assert(a.gate==-1 and s.cash==557 and a.level("Driving")==1)
 	a.tick(1.,Vector2.ZERO,18.,40.,0.)
 	a.tick(.1,Vector2.ZERO,10.,20.,10.)
@@ -46,6 +57,12 @@ func run():
 	a.tick(2.,Vector2.ZERO,0.,0.,0.)
 	assert(s.cash>557)
 	game.car().condition[1]=50.
+	game.car().condition[4]=70.
+	var balance=s.cash
+	assert(a.service(game.car(),14))
+	assert(game.car().condition[4]==100 and game.car().condition[1]==50)
+	assert(s.cash==balance-18)
+	assert(not a.service(game.car(),14) and s.cash==balance-18)
 	assert(a.service(game.car(),8) and game.car().condition.min()==100)
 	assert(a.service(game.car(),9) and game.car().dirt==0)
 	assert(game.save_game(SLOT))

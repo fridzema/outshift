@@ -30,6 +30,14 @@ func capture():
 			printerr("Parking regression: ",cars[k].position)
 			quit(1)
 			return
+	# Moving the view alone must not disable nearby traffic collisions.
+	var active=w.traffic.filter(func(n):return n.body.visible)
+	assert(not active.is_empty())
+	cam.position.x+=500
+	for i in 12:await physics_frame
+	assert(active.any(func(n):return n.body.collision_layer!=0))
+	cam.position.x-=500
+	await process_frame
 	print("District parking test passed. ",w.blocks.size()," occlusion volumes, ",w.traffic.size()," NPCs, ",w.lamps.size()," lights")
 	if DisplayServer.get_name()!="headless":
 		root.get_texture().get_image().save_png("res://.godot/district.png")

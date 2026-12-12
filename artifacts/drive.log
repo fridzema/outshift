@@ -23,15 +23,15 @@ wall hit 15.9521532058716 body 61.7148323059082
 700 1 (203.79, 0.53, -76.77) speed 18.1 rpm 5376 gear 2 slip 49 up 1.0
 700 2 (403.86, 0.69, -79.12) speed 19.3 rpm 4135 gear 2 slip 26 up 0.99
 800 0 (12.83, 0.56, -83.71) speed 14.3 rpm 1180 gear 1 slip 7 up 1.0
-800 1 (210.69, 0.53, -90.45) speed 12.8 rpm 3951 gear -1 slip 34 up 1.0
+800 1 (211.4, 0.53, -89.77) speed 11.7 rpm 856 gear 1 slip 68 up 1.0
 800 2 (413.35, 0.67, -94.32999) speed 14.7 rpm 874 gear 1 slip 42 up 1.0
 900 0 (19.08, 0.62, -90.55) speed 4.6 rpm 1066 gear 1 slip 0 up 1.0
-900 1 (215.11, 0.59, -102.15) speed 12.3 rpm 4304 gear -1 slip 0 up 1.0
-900 2 (417.59, 0.7, -103.9) speed 6.5 rpm 2238 gear -1 slip 78 up 1.0
+900 1 (218.74, 0.57, -93.57) speed 5.0 rpm 850 gear 1 slip 69 up 1.0
+900 2 (417.66, 0.7, -103.86) speed 6.3 rpm 850 gear 1 slip 86 up 1.0
 1000 0 (19.75, 0.65, -91.25999) speed 1.5 rpm 2297 gear -1 slip 0 up 1.0
-1000 1 (220.71, 0.59, -112.89) speed 12.0 rpm 4227 gear -1 slip 0 up 1.0
-1000 2 (415.39, 0.83, -108.8) speed 7.0 rpm 2351 gear -1 slip 0 up 1.0
+1000 1 (220.39, 0.6, -94.0) speed 2.2 rpm 2299 gear -1 slip 0 up 1.0
+1000 2 (417.89, 0.82, -106.02) speed 1.9 rpm 2297 gear -1 slip 5 up 1.0
 1100 0 (17.37, 0.64, -88.77) speed 4.2 rpm 1725 gear -1 slip 0 up 1.0
-1100 1 (226.27, 0.59, -123.52) speed 11.9 rpm 4161 gear -1 slip 0 up 1.0
-1100 2 (409.89, 0.81, -115.88) speed 9.7 rpm 3203 gear -1 slip 0 up 1.0
+1100 1 (221.93, 0.6, -97.39) speed 4.4 rpm 1529 gear -1 slip 0 up 1.0
+1100 2 (414.45, 0.81, -107.68) speed 4.6 rpm 1505 gear -1 slip 0 up 1.0
 PASS

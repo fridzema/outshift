@@ -2,6 +2,8 @@ extends SceneTree
 var cars = []
 var frame = 0
 var failed := false
+var prior_gear = [1,1,1]
+var reversed = [false,false,false]
 
 func expect(ok: bool, message: String):
 	if !ok:
@@ -38,6 +40,10 @@ func _physics_process(_dt):
 				print("wall hit ",car.impact," body ",car.condition[5])
 				expect(car.impact>8 and car.condition[5]<85,"wall damage")
 			continue
+		if prior_gear[car.kind]>0 and car.gear<0:
+			expect(car.linear_velocity.length()<1.5,"reverse engaged during slide")
+			reversed[car.kind]=true
+		prior_gear[car.kind]=car.gear
 		if frame==500: expect(car.linear_velocity.length()>14 and car.gear>1,"acceleration + gear")
 		if frame==700:
 			expect(car.position.x>200*car.kind+2 and car.slip>14,"turn + slide")
@@ -48,6 +54,7 @@ func _physics_process(_dt):
 		car.steer = .65 if frame>580 and frame<710 else 0.
 		car.handbrake = frame>625 and frame<668
 	if frame>=1100:
+		expect(reversed[0],"holding brake after stopping should engage reverse")
 		print("FAIL" if failed else "PASS")
 		quit(1 if failed else 0)
 	return false

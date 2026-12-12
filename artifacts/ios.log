@@ -1,0 +1,159 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Started Project initialization (5 steps)[39m[0m
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Scanning file structure...[39m[0m
+[  16% ] [90m[1mfirst_scan_filesystem[22m | Loading global class names...[39m[0m
+[  33% ] [90m[1mfirst_scan_filesystem[22m | Verifying GDExtensions...[39m[0m
+[  50% ] [90m[1mfirst_scan_filesystem[22m | Creating autoload scripts...[39m[0m
+[  66% ] [90m[1mfirst_scan_filesystem[22m | Initializing plugins...[39m[0m
+[  83% ] [90m[1mfirst_scan_filesystem[22m | Starting file scan...[39m[0m
+[92m[ DONE ][39m [1mfirst_scan_filesystem[22m
+[0m
+[   0% ] [90m[1mexport[22m | Started Exporting for iOS (Project Files Only) (2 steps)[39m[0m
+[   0% ] [90m[1mexport[22m | Making .pck[39m[0m
+[   0% ] [90m[1msavepack[22m | Started Packing (102 steps)[39m[0m
+[   1% ] [90m[1msavepack[22m | Storing File: res://world.gdc[39m[0m
+[   9% ] [90m[1msavepack[22m | Storing File: res://car.gdc[39m[0m
+[  17% ] [90m[1msavepack[22m | Storing File: res://career.gdc[39m[0m
+[  26% ] [90m[1msavepack[22m | Storing File: res://cockpit.gdc[39m[0m
+[  33% ] [90m[1msavepack[22m | Storing File: res://contact.gdshader[39m[0m
+[  41% ] [90m[1msavepack[22m | Storing File: res://controls.gdc[39m[0m
+[  50% ] [90m[1msavepack[22m | Storing File: res://.godot/imported/outshift.svg-e98a80974d695eadc249ac4fc25e237b.ctex[39m[0m
+[  50% ] [90m[1msavepack[22m | Storing File: res://outshift.svg.import[39m[0m
+[  58% ] [90m[1msavepack[22m | Storing File: res://pavement.gdshader[39m[0m
+[  66% ] [90m[1msavepack[22m | Storing File: res://pilot.gdc[39m[0m
+[  74% ] [90m[1msavepack[22m | Storing File: res://sound.gdc[39m[0m
+[  82% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-3070c538c03ee49b7677ff960a3f5195-main.scn[39m[0m
+[  90% ] [90m[1msavepack[22m | Storing File: res://main.gdc[39m[0m
+[  90% ] [90m[1msavepack[22m | Storing File: res://world.gd.remap[39m[0m
+[  90% ] [90m[1msavepack[22m | Storing File: res://car.gd.remap[39m[0m
+[  90% ] [90m[1msavepack[22m | Storing File: res://career.gd.remap[39m[0m
+[  90% ] [90m[1msavepack[22m | Storing File: res://cockpit.gd.remap[39m[0m
+[  90% ] [90m[1msavepack[22m | Storing File: res://controls.gd.remap[39m[0m
+[  90% ] [90m[1msavepack[22m | Storing File: res://pilot.gd.remap[39m[0m
+[  90% ] [90m[1msavepack[22m | Storing File: res://sound.gd.remap[39m[0m
+[  90% ] [90m[1msavepack[22m | Storing File: res://main.tscn.remap[39m[0m
+[  90% ] [90m[1msavepack[22m | Storing File: res://main.gd.remap[39m[0m
+[  90% ] [90m[1msavepack[22m | Storing File: res://.godot/global_script_class_cache.cfg[39m[0m
+[  90% ] [90m[1msavepack[22m | Storing File: res://outshift.svg[39m[0m
+[  90% ] [90m[1msavepack[22m | Storing File: res://.godot/uid_cache.bin[39m[0m
+[  90% ] [90m[1msavepack[22m | Storing File: res://project.binary[39m[0m
+[92m[ DONE ][39m [1msavepack[22m
+[0m
+[  33% ] [90m[1mexport[22m | Extracting and configuring Xcode project[39m[0m
+Static framework: libgodot.ios.debug.xcframework
+Unzipping...
+READ: data.pck
+READ: godot_apple_embedded/
+READ: godot_apple_embedded/export_options.plist
+ADDING: OUTSHIFT/export_options.plist size: 475
+READ: godot_apple_embedded/godot_apple_embedded-Info.plist
+ADDING: OUTSHIFT/OUTSHIFT-Info.plist size: 2164
+READ: godot_apple_embedded/godot_apple_embedded.entitlements
+ADDING: OUTSHIFT/OUTSHIFT.entitlements size: 190
+READ: godot_apple_embedded/Launch Screen.storyboard
+ADDING: OUTSHIFT/Launch Screen.storyboard size: 3032
+READ: godot_apple_embedded/dummy.cpp
+ADDING: OUTSHIFT/dummy.cpp size: 2493
+READ: godot_apple_embedded/dummy.h
+ADDING: OUTSHIFT/dummy.h size: 2285
+READ: godot_apple_embedded/dummy.swift
+ADDING: OUTSHIFT/dummy.swift size: 2252
+READ: godot_apple_embedded/dylibs/
+READ: godot_apple_embedded/dylibs/empty
+ADDING: OUTSHIFT/dylibs/empty size: 42
+Creating build/ios/OUTSHIFT/dylibs
+READ: godot_apple_embedded/en.lproj/
+READ: godot_apple_embedded/en.lproj/InfoPlist.strings
+ADDING: OUTSHIFT/en.lproj/InfoPlist.strings size: 44
+Creating build/ios/OUTSHIFT/en.lproj
+READ: godot_apple_embedded/Images.xcassets/
+READ: godot_apple_embedded/Images.xcassets/SplashImage.imageset/
+READ: godot_apple_embedded/Images.xcassets/SplashImage.imageset/Contents.json
+ADDING: OUTSHIFT/Images.xcassets/SplashImage.imageset/Contents.json size: 343
+Creating build/ios/OUTSHIFT/Images.xcassets/SplashImage.imageset
+READ: godot_apple_embedded/Images.xcassets/SplashImage.imageset/splash@2x.png
+ADDING: OUTSHIFT/Images.xcassets/SplashImage.imageset/splash@2x.png size: 14701
+READ: godot_apple_embedded/Images.xcassets/SplashImage.imageset/splash@3x.png
+ADDING: OUTSHIFT/Images.xcassets/SplashImage.imageset/splash@3x.png size: 14701
+READ: godot_apple_embedded.xcodeproj/
+READ: godot_apple_embedded.xcodeproj/project.pbxproj
+ADDING: OUTSHIFT.xcodeproj/project.pbxproj size: 16018
+READ: godot_apple_embedded.xcodeproj/project.xcworkspace/
+READ: godot_apple_embedded.xcodeproj/project.xcworkspace/contents.xcworkspacedata
+ADDING: OUTSHIFT.xcodeproj/project.xcworkspace/contents.xcworkspacedata size: 154
+Creating build/ios/OUTSHIFT.xcodeproj/project.xcworkspace
+READ: godot_apple_embedded.xcodeproj/xcshareddata/
+READ: godot_apple_embedded.xcodeproj/xcshareddata/xcschemes/
+READ: godot_apple_embedded.xcodeproj/xcshareddata/xcschemes/godot_apple_embedded.xcscheme
+ADDING: OUTSHIFT.xcodeproj/xcshareddata/xcschemes/OUTSHIFT.xcscheme size: 3434
+Creating build/ios/OUTSHIFT.xcodeproj/xcshareddata/xcschemes
+READ: libgodot_camera.ios.debug.xcframework/
+READ: libgodot_camera.ios.debug.xcframework/ios-arm64_x86_64-simulator/
+READ: libgodot_camera.ios.debug.xcframework/ios-arm64_x86_64-simulator/empty
+READ: libgodot_camera.ios.debug.xcframework/ios-arm64_x86_64-simulator/libgodot_camera.a
+READ: libgodot_camera.ios.debug.xcframework/Info.plist
+READ: libgodot_camera.ios.debug.xcframework/ios-arm64/
+READ: libgodot_camera.ios.debug.xcframework/ios-arm64/empty
+READ: libgodot_camera.ios.debug.xcframework/ios-arm64/libgodot_camera.a
+READ: libgodot_camera.ios.release.xcframework/
+READ: libgodot_camera.ios.release.xcframework/Info.plist
+READ: libgodot_camera.ios.release.xcframework/ios-arm64/
+READ: libgodot_camera.ios.release.xcframework/ios-arm64/empty
+READ: libgodot_camera.ios.release.xcframework/ios-arm64/libgodot_camera.a
+READ: libgodot_camera.ios.release.xcframework/ios-arm64_x86_64-simulator/
+READ: libgodot_camera.ios.release.xcframework/ios-arm64_x86_64-simulator/empty
+READ: libgodot_camera.ios.release.xcframework/ios-arm64_x86_64-simulator/libgodot_camera.a
+READ: libgodot_camera.visionos.debug.xcframework/
+READ: libgodot_camera.visionos.debug.xcframework/Info.plist
+ADDING: libgodot_camera.visionos.debug.xcframework/Info.plist size: 1011
+READ: libgodot_camera.visionos.debug.xcframework/xros-arm64-simulator/
+READ: libgodot_camera.visionos.debug.xcframework/xros-arm64-simulator/empty
+ADDING: libgodot_camera.visionos.debug.xcframework/xros-arm64-simulator/empty size: 42
+READ: libgodot_camera.visionos.debug.xcframework/xros-arm64/
+READ: libgodot_camera.visionos.debug.xcframework/xros-arm64/empty
+ADDING: libgodot_camera.visionos.debug.xcframework/xros-arm64/empty size: 42
+READ: libgodot_camera.visionos.release.xcframework/
+READ: libgodot_camera.visionos.release.xcframework/xros-arm64-simulator/
+READ: libgodot_camera.visionos.release.xcframework/xros-arm64-simulator/empty
+ADDING: libgodot_camera.visionos.release.xcframework/xros-arm64-simulator/empty size: 42
+READ: libgodot_camera.visionos.release.xcframework/xros-arm64/
+READ: libgodot_camera.visionos.release.xcframework/xros-arm64/empty
+ADDING: libgodot_camera.visionos.release.xcframework/xros-arm64/empty size: 42
+READ: libgodot_camera.visionos.release.xcframework/Info.plist
+ADDING: libgodot_camera.visionos.release.xcframework/Info.plist size: 1011
+READ: libgodot.ios.debug.xcframework/
+READ: libgodot.ios.debug.xcframework/Info.plist
+ADDING: OUTSHIFT.xcframework/Info.plist size: 1028
+READ: libgodot.ios.debug.xcframework/ios-arm64_x86_64-simulator/
+READ: libgodot.ios.debug.xcframework/ios-arm64_x86_64-simulator/empty
+READ: libgodot.ios.debug.xcframework/ios-arm64_x86_64-simulator/libgodot.a
+ADDING: OUTSHIFT.xcframework/ios-arm64_x86_64-simulator/libgodot.a size: 207733080
+READ: libgodot.ios.debug.xcframework/ios-arm64/
+READ: libgodot.ios.debug.xcframework/ios-arm64/empty
+READ: libgodot.ios.debug.xcframework/ios-arm64/libgodot.a
+ADDING: OUTSHIFT.xcframework/ios-arm64/libgodot.a size: 220864544
+READ: libgodot.ios.release.xcframework/
+READ: libgodot.ios.release.xcframework/Info.plist
+READ: libgodot.ios.release.xcframework/ios-arm64/
+READ: libgodot.ios.release.xcframework/ios-arm64/empty
+READ: libgodot.ios.release.xcframework/ios-arm64/libgodot.a
+READ: libgodot.ios.release.xcframework/ios-arm64_x86_64-simulator/
+READ: libgodot.ios.release.xcframework/ios-arm64_x86_64-simulator/empty
+READ: libgodot.ios.release.xcframework/ios-arm64_x86_64-simulator/libgodot.a
+READ: MoltenVK.xcframework/
+READ: MoltenVK.xcframework/ios-arm64_x86_64-simulator/
+READ: MoltenVK.xcframework/ios-arm64_x86_64-simulator/libMoltenVK.a
+ADDING: MoltenVK.xcframework/ios-arm64_x86_64-simulator/libMoltenVK.a size: 13712744
+READ: MoltenVK.xcframework/Info.plist
+ADDING: MoltenVK.xcframework/Info.plist size: 3177
+READ: MoltenVK.xcframework/ios-arm64/
+READ: MoltenVK.xcframework/ios-arm64/libMoltenVK.a
+ADDING: MoltenVK.xcframework/ios-arm64/libMoltenVK.a size: 6917632
+READ: PrivacyInfo.xcprivacy
+ADDING: PrivacyInfo.xcprivacy size: 990
+Exporting launch screen storyboard
+Exporting additional assets
+[  66% ] [90m[1mexport[22m | Code-signing dylibs[39m[0m
+[92m[ DONE ][39m [1mexport[22m
+[0m

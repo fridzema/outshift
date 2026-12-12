@@ -4,3 +4,6 @@ build/
 
 !artifacts/*.log
 /OUTSHIFT-Greyhaven.zip
+/export_credentials.cfg
+*.p12
+*.mobileprovision

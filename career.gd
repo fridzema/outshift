@@ -13,7 +13,7 @@ const RECIPES = {
 	"ECU":["Meter","Board","Wire","Bolt"]
 }
 const ROUTE = [Vector2(0,-16),Vector2(90,-16),Vector2(90,-106),Vector2(0,-106),Vector2(0,-196),Vector2(-90,-196),Vector2(-90,-16),Vector2(0,-16)]
-var data = {"version":1,"opened":[],"cash":320,"bag":{"Wrench":1,"Meter":1,"Wire":1,"Bolt":2,"Soap":1},"locker":{},"xp":{"Driving":0.0,"Mechanics":0.0,"Engineering":0.0,"Fitness":0.0},"best":0.0,"night":true,"quality":true,"assist":true,"touch":false,"cars":[],"drops":[],"seat":-1,"pos":[0,0.2,4]}
+var data = {"version":1,"opened":[],"shattered":[],"cash":320,"bag":{"Wrench":1,"Meter":1,"Wire":1,"Bolt":2,"Soap":1},"locker":{},"xp":{"Driving":0.0,"Mechanics":0.0,"Engineering":0.0,"Fitness":0.0},"best":0.0,"night":true,"quality":true,"assist":true,"touch":false,"cars":[],"drops":[],"seat":-1,"pos":[0,0.2,4]}
 var gate = -1
 var timer = 0.0
 var chain = 0.0
@@ -62,7 +62,22 @@ func craft(key):
 	data.xp.Engineering+=25
 	return true
 
+const COMPONENTS=["Engine","Gearbox","Suspension","Tires","Brakes","Body"]
+const PARTS=["Engine","Tires","Suspension","Brakes","Differential","Paint","Rims","Height"]
+const STOCK=["","Road","Stock","Stock","Open","Original","Silver","Stock"]
+const TUNED=["","Grip +16%","Firm +32%","+28%","LSD","Alt","Gold","−55 mm"]
+
+func preview(car,i):
+	if i==0:
+		var torque=car.spec.torque
+		var tuned=roundi(torque*1.26)
+		return "%d → %d Nm"%([tuned,torque] if car.mods[i] else [torque,tuned])
+	return "%s → %s"%([TUNED[i],STOCK[i]] if car.mods[i] else [STOCK[i],TUNED[i]])
+
 func quote(car,index):
+	if index>=10:
+		var damage=100.-car.condition[index-10]
+		return ceili(damage*.6*(1-level("Mechanics")*.1))
 	if index==8: return 0 if data.bag.has("Service") else ceili((600-car.condition.reduce(func(a,b):return a+b))*0.6*(1-level("Mechanics")*0.1))
 	if index==9: return 0 if data.bag.has("Detail") else 12
 	if car.mods[index]: return 0
@@ -70,9 +85,13 @@ func quote(car,index):
 	return int([180,85,110,65,90,35,45,40][index]*(1-level("Engineering")*0.08))
 
 func service(car,index):
+	if index<0 or index>=10+COMPONENTS.size():return false
 	var price=quote(car,index)
 	if data.cash<price: return false
-	if index==8:
+	if index>=10:
+		if car.condition[index-10]>=100:return false
+		car.condition[index-10]=100.
+	elif index==8:
 		if car.condition.min()>=100:return false
 		change("Service",-1)
 		car.condition.fill(100.0)
@@ -126,6 +145,8 @@ func read_save(path=PATH):
 	for file in [path,path+".bak"]:
 		if not FileAccess.file_exists(file):continue
 		var v=JSON.parse_string(FileAccess.get_file_as_string(file))
+		# Older version 1 saves recorded loot only. Keep those crates intact.
+		if v is Dictionary and not v.has("shattered"):v.shattered=[]
 		if valid(v):
 			data=v
 			return true
@@ -150,6 +171,11 @@ func valid(v):
 		for k in bag:
 			if not ITEMS.has(k) or not numeric(bag[k]) or int(bag[k])!=bag[k] or bag[k]<1 or bag[k]>99:return false
 	if not v.opened is Array:return false
+	for id in v.opened:
+		if not id is String or not id.begins_with("crate_"):return false
+	if not v.shattered is Array:return false
+	for id in v.shattered:
+		if not id in v.opened:return false
 	if not v.drops is Array:return false
 	for d in v.drops:
 		if not d is Array or d.size()!=2 or not ITEMS.has(d[0]) or not numbers(d[1],3,-500,500):return false

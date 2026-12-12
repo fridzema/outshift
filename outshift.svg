@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs>
+<linearGradient id="sky" x2="0.35" y2="1"><stop stop-color="#153848"/><stop offset="1" stop-color="#050f1a"/></linearGradient>
+<linearGradient id="ice" x2="0" y2="1"><stop stop-color="#acffed"/><stop offset="1" stop-color="#18c6b3"/></linearGradient>
+</defs>
+<path fill="url(#sky)" d="M0 0h1024v1024H0z"/>
+<g transform="translate(137 0) skewX(-15)">
+<path fill="url(#ice)" fill-rule="evenodd" d="M386 212H636Q817 212 817 393V631Q817 812 636 812H386Q205 812 205 631V393Q205 212 386 212ZM423 356Q357 356 357 422V602Q357 668 423 668H599Q665 668 665 602V422Q665 356 599 356Z"/>
+<path fill="#091a26" d="M116 470h397v110H116z"/>
+<path fill="#ff993d" d="M82 493h240v64H82zM357 493h93v64h-93z"/>
+</g></svg>

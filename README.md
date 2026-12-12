@@ -1,10 +1,10 @@
 # OUTSHIFT — Greyhaven District
 
-A local single-player native 3D driving prototype. Requires **Godot 4.7.2 standard**. No packages, network, account or imported art needed at runtime. This is a Godot implementation. The requested Unity version remains outstanding. The Linux workspace had no licensed editor and official Unity release and Hub endpoints returned HTTP 403.
+A native offline driving sandbox for one player. Open `build/OUTSHIFT.app` on this Mac to play. The app includes the runtime. Source builds use **Godot 4.7.2 standard**. Unity 6 and URP remain outstanding. No licensed Unity editor was available.
 
 ## Play
 
-On a graphical desktop with Godot on PATH, run from this directory
+For a fresh checkout, put Godot 4.7.2 on PATH and run `./run.sh --headless --import` once to import the icon. Run from this directory on a graphical desktop. The launcher checks `.godot/runtime/Godot.app`, then `/Applications/Godot.app`, then `godot` on PATH.
 
 ```sh
 ./run.sh
@@ -12,9 +12,9 @@ On a graphical desktop with Godot on PATH, run from this directory
 ./run.sh --main-pack artifacts/OUTSHIFT.pck
 ```
 
-You can also import project.godot and press F6 with main.tscn open. The wrapper puts Godot's writable data under .godot/local in the project. **Back that directory up before clearing the import cache.** Editor and direct Godot launches use the normal OS user data directory and therefore a separate save slot.
+You can also import project.godot and press F6 with main.tscn open. On Linux the wrapper directs saves to `.godot/local`. **Back that directory up before clearing the import cache.** On macOS Godot uses `~/Library/Application Support/Godot/app_userdata/OUTSHIFT/` even with the wrapper.
 
-Select Enter district for a fresh session or Load to resume. Collect the Board with E. At G, select Parts & craft, make the ECU using the meter, wire, board and bolt, resume and press G again to install the free engine upgrade. Press E near the central coupe. Drive through the gates after pressing R. The timer starts after three seconds. D on the map is the drift circle, east and slightly south. Slide above 25.2 km/h and straighten out for 1.5 s to bank at least 20 points. Drive back or tow, stop and use G to repair and wash. Save explicitly.
+Select Enter district for a fresh session or Load to resume. Collect the Board with E. At G, select Parts & craft, make the ECU using the meter, wire, board and bolt, resume and press G again to install the free engine upgrade. Press E near the central coupe. Drive through the gates after pressing R. The countdown lasts three seconds. The map highlights the remaining route and the upper-left display shows the turn at the next gate. Press R again to cancel. D on the map is the drift circle, east and slightly south. Slide above 25.2 km/h and straighten out for 1.5 s to bank at least 20 points. Drive back or press T to tow to an open garage bay. Towing ends the run and preserves damage. Stop and use G to repair and wash. Save explicitly.
 
 | Action | Keyboard | Controller |
 |---|---|---|
@@ -31,13 +31,14 @@ Select Enter district for a fresh session or Load to resume. Collect the Board w
 | Save / load | F5 / F9 | Pause menu |
 | Diagnostics | F3 | — |
 
-Touch defaults on mobile. Enable in the menu on desktop for inspection. Drag at lower left, use full deflection to sprint, and hold Gas, Rev or Slide while steering. Use the right edge buttons for actions and camera. Exit cars below 2 m/s. G works within 13 m of the forecourt. Use the shop door or red tool cabinet on foot with E. Scroll the pack to buy, sell, deposit or withdraw. New game requires confirmation and only replaces the disk slot on subsequent save.
+Touch defaults on mobile. Enable in the menu on desktop for inspection. Drag at lower left, use full deflection to sprint, and hold Gas, Brake / R or Handbrake while steering. Use the right edge buttons for actions and camera. Exit cars below 2 m/s. G works within 13 m of the forecourt. Use the shop door or red tool cabinet on foot with E. Scroll the pack to buy, sell, deposit or withdraw. New game requires confirmation and only replaces the disk slot on subsequent save.
 
 ## Reproduce
 
-* ./verify.sh runs seven regression scripts with fixed simulation time. Individual output is in artifacts.
+* ./verify.sh runs nine regression scripts with fixed simulation time. Individual output is in artifacts.
 * ./pack.sh imports, exports bytecode and smoke launches the pack. A standalone Linux executable would require matching export templates and `./run.sh --headless --export-debug Linux build/OUTSHIFT.x86_64` after creating build/. No binary templates were installed.
 * ./run.sh --audio-driver Dummy -- capture renders six screenshots in artifacts and exits. Run from source with a display. The capture script changes scenes and vehicles for inspection without saving.
-* For macOS or iOS, install matching export templates on a Mac, add the corresponding export preset, select a unique bundle ID, then export. iOS also requires Xcode and an authorized team for device deployment. These paths were not tested. No signing material is included.
+* `./build_apple.sh macos` builds an ad hoc signed universal Mac development app. `./build_apple.sh` also exports `build/ios/OUTSHIFT.xcodeproj` and compiles the arm64 device target with signing disabled. Use macOS with Xcode selected. The script downloads the official 4.7.2 export archive on first use and verifies its SHA-256. Build outputs are regenerated. Keep local Xcode changes separate.
+* For an iPhone or iPad, open the generated project in Xcode and choose your own permitted team and bundle identifier before device deployment. The local identifier is for development. No provisioning profile, certificate or team is provided. No physical device or simulator session has been verified.
 
 See TEST_REPORT.md and KNOWN_ISSUES.md before evaluating the build.

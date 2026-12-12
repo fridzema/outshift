@@ -1,0 +1,9 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API 4.1 Metal - 91.7 - Compatibility - Using Device: Apple - Apple M5 Pro
+
+capture 12 fps 2.0 draw 388.0 process 0.884866
+capture 26 fps 2.0 draw 577.0 process 0.884866
+capture 40 fps 25.0 draw 338.0 process 0.208273
+capture 56 fps 25.0 draw 475.0 process 0.208273
+capture 70 fps 25.0 draw 225.0 process 0.208273
+capture 84 fps 44.0 draw 188.0 process 0.263468

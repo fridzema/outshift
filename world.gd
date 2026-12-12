@@ -139,27 +139,7 @@ func roads():
 	mesh.mesh.size=Vector2(428,428)
 	add_child(mesh)
 	mesh.position.z=-16
-	street.shader=Shader.new()
-	street.shader.code="""shader_type spatial;
-	varying vec3 world;
-	uniform float wet = 1.;
-	uniform sampler2D grain : repeat_enable,filter_linear_mipmap;
-	void vertex(){world=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;}
-	void fragment(){
-		vec2 p=world.xz;
-		float n=texture(grain,p*.014).r;
-		float grit=texture(grain,p*.13).r;
-		vec2 lane=abs(mod(p+vec2(45.,61.),90.)-45.);
-		float r=min(lane.x,lane.y);
-		float walk=step(7.,r)-step(10.,r);
-		vec2 seam=fract(p*.65);
-		float crack=step(min(seam.x,seam.y),.023);
-		float base=.13+.11*step(7.,r)+walk*(.10-.13*crack)+.13*grit+.09*n;
-		ALBEDO=vec3(.83,.94,1.)*base;
-		ROUGHNESS=mix(.85,.14+.32*grit+.22*walk,wet*smoothstep(.22,.55,n));
-		METALLIC=.19*wet;
-		NORMAL=normalize(NORMAL+.023*(grit-.5)*vec3(1.,1.,0.));
-	}"""
+	street.shader=preload("res://pavement.gdshader")
 	var noise=NoiseTexture2D.new()
 	noise.noise=FastNoiseLite.new()
 	noise.noise.frequency=.085
@@ -313,6 +293,28 @@ func drift_pad():
 		prop(135+15*sin(a),29+15*cos(a),0)
 	for i in [-1,1]:container(135+i*18,-6,0,"9f4337")
 
+var crate_origins={}
+
+func restore_crates(destroyed):
+	# Only rebuild from known district positions, never from untrusted save data.
+	for id in crate_origins.keys():
+		var origin=crate_origins[id]
+		if id in destroyed:
+			if crates.has(id):
+				crates[id].queue_free()
+				crates.erase(id)
+		elif not crates.has(id):
+			prop(origin.x,origin.z,2)
+		else:
+			var body=crates[id]
+			body.transform=Transform3D(Basis(),origin)
+			body.linear_velocity=Vector3.ZERO
+			body.angular_velocity=Vector3.ZERO
+			body.sleeping=true
+			body.reset_physics_interpolation()
+	for piece in get_tree().get_nodes_in_group("crate_debris"):
+		if piece.get_parent()==self:piece.queue_free()
+
 func prop(x,z,kind):
 	start(x,z)
 	var size=Vector3(.43,.69,.43)
@@ -375,6 +377,7 @@ func prop(x,z,kind):
 	if kind==4:benches.append(body)
 	if kind==2:
 		var id="crate_%d_%d"%[x,z]
+		crate_origins[id]=body.position
 		crates[id]=body
 		body.set_meta("stock",id)
 		body.contact_monitor=true
@@ -383,7 +386,9 @@ func prop(x,z,kind):
 
 func fracture(other,body):
 	if other is RigidBody3D and other.linear_velocity.length()>5 and not body.is_queued_for_deletion():
-		shattered.emit(body.get_meta("stock"),body.position)
+		var id=body.get_meta("stock")
+		crates.erase(id)
+		shattered.emit(id,body.position)
 		body.queue_free()
 		for i in 7:
 			start(0,0)
@@ -391,6 +396,7 @@ func fracture(other,body):
 			flush()
 			var b=RigidBody3D.new()
 			add_child(b)
+			b.add_to_group("crate_debris")
 			b.position=body.position+Vector3.UP*i*.15
 			b.linear_velocity=other.linear_velocity*.5+Vector3(rng.randf_range(-3,3),3,rng.randf_range(-3,3))
 			shape(b,Vector3(1,.11,.23))
@@ -481,6 +487,7 @@ func commuter(x,z,walking):
 	probe.target_position=Vector3(0,0,-1.4 if walking else -7)
 	traffic.append({body=body,path=path,walk=walking,origin=Vector3(x,0,z),dist=dist,probe=probe,v=0.,speed=rng.randf_range(1.1,1.8) if walking else rng.randf_range(6.5,10.)})
 
+var traffic_center=Vector3.ZERO
 var focus=Vector3.ZERO
 var active_npcs=0
 var active_traffic=0
@@ -495,14 +502,14 @@ func _physics_process(dt):
 	active_traffic=0
 	for n in traffic:
 		var body=n.body
-		var active=body.position.distance_squared_to(focus)<(4225 if quality else 2025)
+		var active=body.position.distance_squared_to(traffic_center)<(4225 if quality else 2025)
 		if active!=body.visible:
 			body.visible=active
 			body.collision_layer=1 if active else 0
 			n.probe.enabled=active
 		if not active:
 			# Keep distant agents dormant until the player approaches their block
-			if n.origin.distance_squared_to(focus)>14400:continue
+			if n.origin.distance_squared_to(traffic_center)>14400:continue
 		elif n.walk:
 			active_npcs+=1
 		else:
@@ -529,6 +536,7 @@ func settings():
 	for i in trees.size(): trees[i].visible=quality or i%2==0
 	for l in pool:l.visible=false
 	if night: refresh_lights()
+	else:street.set_shader_parameter("count",0)
 
 var tick=0
 var signals=[]
@@ -548,13 +556,24 @@ func _process(_dt):
 
 func refresh_lights():
 	lamps.sort_custom(func(a,b):return a[0].distance_squared_to(focus)<b[0].distance_squared_to(focus))
-	for i in (6 if quality else 4):
+	var positions=PackedVector3Array()
+	var colors=PackedVector3Array()
+	positions.resize(6)
+	colors.resize(6)
+	var count=6 if quality else 4
+	for i in count:
 		var l=pool[i]
 		var d=lamps[i][0].distance_to(focus)
 		l.visible=d<34.
 		l.position=lamps[i][0]
 		l.light_color=lamps[i][1]
 		l.light_energy=3.6*(1.-smoothstep(15.,34.,d))
+		positions[i]=l.position
+		var tint=l.light_color.srgb_to_linear()
+		colors[i]=Vector3(tint.r,tint.g,tint.b)*l.light_energy*.36
+	street.set_shader_parameter("lights",positions)
+	street.set_shader_parameter("tints",colors)
+	street.set_shader_parameter("count",count)
 
 func _ready():
 	rng.seed=707
@@ -578,6 +597,7 @@ func _ready():
 			commuter(x,z,true)
 	for i in 6:
 		var l=OmniLight3D.new()
+		l.physics_interpolation_mode=PHYSICS_INTERPOLATION_MODE_OFF
 		l.omni_range=15.
 		l.omni_attenuation=1.3
 		l.light_size=.4

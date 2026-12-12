@@ -40,6 +40,7 @@ var marks: Array[Node3D] = []
 var mark_index := 0
 var rubber: StandardMaterial3D
 var smoke: CPUParticles3D
+var contact_shadow: MeshInstance3D
 
 func _ready():
 	spec = SPECS[kind]
@@ -71,6 +72,27 @@ func _ready():
 	_build()
 	refresh()
 
+func park(at: Vector3, heading: float):
+	position = at
+	rotation = Vector3.UP*heading
+	linear_velocity = Vector3.ZERO
+	angular_velocity = Vector3.ZERO
+	previous = Vector3.ZERO
+	spin.fill(0.)
+	gear = 1
+	rpm = 850.
+	shift = 0.
+	angle = 0.
+	steer = 0.
+	throttle = 0.
+	braking = false
+	handbrake = true
+	impact = 0.
+	cooldown = 0.
+	slip = 0.
+	skid = 0.
+	reset_physics_interpolation()
+
 func refresh():
 	base = Color(spec.color) if !mods[5] else Color(["eb4045","1dd8ac","486ec8"][kind])
 	trim.albedo_color = Color("c2c6cf") if !mods[6] else Color("d69541")
@@ -98,7 +120,11 @@ func _physics_process(dt: float):
 			condition[i] = maxf(0.,condition[i]-delta_v*[.9,.45,1.1,.3,.2,2.4][i])
 		_finish()
 	var command := clampf(throttle,-1,1)
-	braking = command*speed < -.45
+	# A spin can reverse the longitudinal projection while still moving fast.
+	# Keep braking until ground speed permits a direction change.
+	var switching := (command < -.02 and gear > 0) or (command > .02 and gear < 0)
+	var ground_speed_sq := v.x*v.x+v.z*v.z
+	braking = command*speed < -.45 or (switching and ground_speed_sq > .8*.8)
 	if !braking and absf(command)>.02:
 		if command<0: gear = -1
 		elif gear<0: gear = 1
@@ -244,7 +270,18 @@ func _build():
 	var y: float = spec.height
 	var roof: float = [.85,.735,1.08][kind]
 	var rear: float = [l-.19,l-.76,.52][kind]
+	var shadow_mat := ShaderMaterial.new()
+	shadow_mat.shader = preload("res://contact.gdshader")
+	var footprint := PlaneMesh.new()
+	footprint.size = Vector2(spec.width*1.72,spec.length*1.37)
+	contact_shadow = _mesh(self,footprint,Vector3.ZERO,shadow_mat)
+	contact_shadow.top_level = true
+	contact_shadow.physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_OFF
+	contact_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	paint = _mat(spec.color,.47)
+	paint.clearcoat_enabled = true
+	paint.clearcoat = .68
+	paint.clearcoat_roughness = .18
 	trim = _mat("adb0b7",.72)
 	stop = _mat("ff1321",.1,2.)
 	var glass := _mat("1e3244",.54)
@@ -307,7 +344,19 @@ func _build():
 		beam.light_energy = 5.
 		beam.light_color = Color("dceeff")
 	_box(nose,Vector3(0,-.076,-l),Vector3(w*.88,.325,.075),black)
-	_box(self,Vector3(0,-.073,l),Vector3(.463,.125,.055),light)
+	_box(self,Vector3(0,-.073,l),Vector3(.463,.125,.055),trim)
+	_box(self,Vector3(0,.15,l+.012),Vector3(w*1.52,.17,.025),black)
+	_box(self,Vector3(0,.165,l+.031),Vector3(.12,.05,.024),trim)
+	for j in 6:
+		_box(self,Vector3(-.14+j*.055,-.073,l+.031),Vector3(.031,.07,.009),black)
+	for s in [-1.,1.]:
+		_box(self,Vector3(s*w*.83,roof-.125,-.48),Vector3(.065,.48,.074),paint).rotation.x=.74
+		_box(self,Vector3(s*w*.918,.303,.12),Vector3(.036,.033,1.81),satin)
+		_box(self,Vector3(s*w*.50,.21,l+.036),Vector3(.29,.027,.02),stop)
+		_box(nose,Vector3(s*w*.638,.173,-l-.051),Vector3(.42,.023,.022),light)
+		for j in 4:
+			_box(nose,Vector3(s*(.49+j*.067),.102,-l-.052),Vector3(.021,.088,.015),satin)
+		_box(nose,Vector3(s*.61,-.23,-l-.016),Vector3(.36,.032,.066),black)
 	for j in 4:
 		_box(nose,Vector3(0,-.19+.078*j,-l-.04),Vector3(.74,.021,.015),glass)
 	rubber = _mat("121416")
@@ -360,6 +409,7 @@ func _mark(pt: Vector3, f: Vector3):
 	if marks.size()<88:
 		var node := _box(self,Vector3.ZERO,Vector3(.21,.006,1.),rubber)
 		node.top_level = true
+		node.physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_OFF
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		marks.append(node)
 	var mark := marks[mark_index]
@@ -369,6 +419,11 @@ func _mark(pt: Vector3, f: Vector3):
 	mark.scale.z = maxf(.36,linear_velocity.length()*3.2/Engine.physics_ticks_per_second)
 
 func _process(_dt):
+	# A soft contact patch for the district's flat road plane.
+	var pose := get_global_transform_interpolated()
+	contact_shadow.visible = pose.origin.y < spec.height+.7
+	contact_shadow.position = Vector3(pose.origin.x,.049,pose.origin.z)
+	contact_shadow.rotation.y = pose.basis.get_euler().y
 	stop.emission_energy_multiplier = 6. if braking or handbrake else 1.55
 	for i in 2:
 		blink[i].emission_energy_multiplier = 4. if steer*(2*i-1)>.55 and Time.get_ticks_msec()%700<360 else 0.

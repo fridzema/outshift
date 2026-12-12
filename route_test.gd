@@ -12,6 +12,7 @@ func run():
 	g.action("race")
 	var c=g.car()
 	var gate=-1
+	if DisplayServer.get_name()!="headless":process_frame.connect(sample_frame)
 	for i in 13000:
 		await physics_frame
 		if i%10:continue
@@ -19,8 +20,9 @@ func run():
 			gate=g.life.gate
 			print("gate ",gate," t ",snapped(g.life.timer,.1)," pos ",g.flat()," health ",c.condition.min())
 			if gate==-1:
+				if intervals.size():report_frames()
 				print("RACE PASS ",g.state.cash)
-				quit()
+				g.close_game()
 				return
 		var diff=g.goal()-g.flat()
 		var local=c.basis.inverse()*Vector3(diff.x,0,diff.y)
@@ -33,3 +35,23 @@ func run():
 		if i%1000==0:print("  ",g.flat()," heading ",c.rotation.y," speed ",speed)
 	print("TIMEOUT")
 	quit(1)
+
+# Wall-clock render intervals, independent of the fixed simulation timer.
+var last_frame=0
+var intervals=PackedFloat64Array()
+func sample_frame():
+	var now=Time.get_ticks_usec()
+	if last_frame:intervals.append((now-last_frame)/1000.)
+	last_frame=now
+
+func report_frames():
+	var total=0.
+	var slow=0
+	for ms in intervals:
+		total+=ms
+		if ms>33.33:slow+=1
+	intervals.sort()
+	var n=intervals.size()
+	print(RenderingServer.get_video_adapter_name()," / ",RenderingServer.get_current_rendering_method())
+	print("%d frames, %.2f fps, p95 %.2f ms, p99 %.2f ms, max %.2f ms, %d over 33.33 ms"%[
+		n,1000.*n/total,intervals[int(n*.95)],intervals[int(n*.99)],intervals[n-1],slow])

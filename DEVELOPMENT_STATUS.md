@@ -11,3 +11,33 @@ Integration checkpoint. Fixed car and pilot spawn overlaps and JSON seat type va
 Final integration. Native Godot prototype, career, workshop, activities, automated driving, touch injection and capture harness delivered. Real route completed, physical drift reward verified, prop fracture exercised and pack launched. Artifacts and methods are recorded in TEST_REPORT.md. Software rendering misses real-time goals. Unity delivery and Apple validation are blocked. Begin with ROADMAP.md and review KNOWN_ISSUES.md before continuing.
 
 Engineering review. Measured slip, acceleration and damage are distinct. The automatic driver negotiates the district, but subjective enjoyment, camera comfort and economy balance remain unproven. The early ECU gives a fast introduction to crafting. More sustained progression will need larger part choices and gameplay sessions. The session coordinator still owns several concerns and should be split before adding new districts.
+
+## Mac playback check, 2026-12-12
+
+The launcher now finds a local Godot 4.7.2 app without shell setup. The initial macOS check used Metal Forward Mobile with both presets targeting 60 FPS. Physics interpolation smooths motion between fixed 100 Hz steps. The camera follows the interpolated actor on the render clock and snaps on recovery. Silent runs now detect the actual Dummy audio driver and skip generator creation.
+
+On an Apple M5 Pro at 1280 × 720 with Godot 4.7.2, Metal 4.0 Forward Mobile and audio enabled, both presets averaged about 60 FPS. The 95th percentile frame interval was 17.7 ms in Quality and 17.5 ms in Performance. Each sample covered five seconds of full throttle from the tow point in rainy Greyhaven after 45 warmup frames. Intervals were measured between process frames. Longer sessions and thermal behavior remain untested.
+
+All seven ./verify.sh checks passed. ./pack.sh passed and the rebuilt resource pack opened graphically on Metal. Inspected the title and driving captures. The older Linux render log retains its V-Sync warning. No script errors appeared in the artifact logs.
+
+## Recovery and Harbor Run
+
+Traffic activation now uses the actor's fixed-step position, independent of the render camera. The automated route matched across headless and rendered checks. The map shows the remaining course and car heading, and the race display includes countdown, distance and turn direction. Towing checks six spaces for obstructions before moving the car, clears residual wheel spin and steering, and preserves existing damage. A blocked tow leaves the current race intact. Window close gives the audio mixer time to release the generator.
+
+Eight headless checks passed, including occupied garage bays, moving the camera away from traffic and race guidance. See TEST_REPORT.md for the rendered route command.
+
+The full Harbor Run comparison on the Apple M5 Pro favored OpenGL 4.1 Compatibility. At 1280 × 720 it averaged 59.93 FPS with an 83.22 ms maximum frame interval. Metal 4.0 Forward Mobile had repeated pauses of about a second in longer drives. The final default is Compatibility with a 60 FPS target on macOS. See PERFORMANCE.md for measurements and reproduction commands.
+
+## Apple delivery plan
+
+1. Recheck Unity licensing, Xcode and Apple export tools. Keep the existing playable Godot 4.7.2 project intact.
+2. Improve the district's rainy streets, vehicle presentation and mobile controls, then verify progression in one uninterrupted gameplay test.
+3. Build a local Mac app and export an unsigned iOS project where supported. Run the regression suite, inspect rendered captures and record limitations.
+
+## Apple development builds and engineering review
+
+The workspace now contains build/OUTSHIFT.app and build/ios/OUTSHIFT.xcodeproj. Xcode 27.2 compiled the generic arm64 iOS device build without signing. The Mac app passed a smoke run and is open. The official Unity Hub endpoint responded but no licensed Unity editor was installed. The repository continues to use Godot 4.7.2. README.md describes reproducible builds. The earlier Linux tooling limitations no longer describe this Mac.
+
+The acceptance test now verifies one connected playthrough from board pickup through a physical slide and impact to service and continued driving after reload. The other eight checks passed, including individual repair, legacy crate state, new-game settings, touch input and the brake-to-reverse guard. The app and pack logs contain no script errors. See TEST_REPORT.md and PERFORMANCE.md.
+
+The distinct steering and slip responses and completed automated lap support the handling model. Human testing is still needed for feel and camera comfort at speed. The rainy lighting, original emblem and shop inspection view give the district a consistent identity. Angular art, abrupt occlusion and limited NPC reactions remain visible. The early ECU is useful but three recipes cannot establish long-term economic balance. The coordinator still combines camera, interaction and session management. Splitting those responsibilities and profiling on provisioned hardware should precede a larger map.

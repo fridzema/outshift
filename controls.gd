@@ -9,15 +9,30 @@ const PAD={"use":JOY_BUTTON_A,"pack":JOY_BUTTON_Y,"shop":JOY_BUTTON_X,"race":JOY
 func event(e):
 	if e is InputEventKey and e.pressed and not e.echo:return KEYS.find_key(e.keycode)
 	if e is InputEventJoypadButton and e.pressed:return PAD.find_key(e.button_index)
+	return null
+
+func release_touch():
+	holds.clear()
+	fingers.clear()
+	stick=Vector2.ZERO
+	owner=-1
+
+func joystick(e,zone,driving):
 	if e is InputEventScreenTouch:
-		if e.pressed and e.position.x<320 and e.position.y>300:
+		if e.pressed and owner==-1 and zone.has_point(e.position):
 			origin=e.position
 			owner=e.index
-		elif not e.pressed and owner==e.index:
+			return true
+		if not e.pressed and owner==e.index:
 			owner=-1
 			stick=Vector2.ZERO
-	if e is InputEventScreenDrag and e.index==owner:stick=((e.position-origin)/75).limit_length()
-	return null
+			return true
+	if e is InputEventScreenDrag and e.index==owner:
+		var delta=e.position-origin
+		if driving:delta.y=0.
+		stick=(delta/75.).limit_length()
+		return true
+	return false
 
 func axis(a):
 	var n=Input.get_joy_axis(0,a)
