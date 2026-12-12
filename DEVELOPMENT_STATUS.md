@@ -45,3 +45,9 @@ The distinct steering and slip responses and completed automated lap support the
 ## Port Dispatch — Linux follow-up to ddb2674
 
 Pulled the Apple development revision. Added three repeatable delivery orders, a shared HUD destination, save compatibility and protection against copying a corrupt primary over its backup. Added tire contact on gravel and crossing paint, dry dust, new yard landmarks and occlusion hysteresis. The shell launcher imports the missing SVG on a fresh checkout. All eleven regressions, pack export and headless pack smoke launch passed. Inspected three new graphical captures. Apple builds from the prior development machine are not in this Linux workspace. Rebuild them for the new code before device tests. Next priorities include human steering evaluation and driving the other two delivery routes on hardware.
+
+## District navigation, handling and lap comparisons
+
+Continued from 240609a. Added a seven-stop district map, street routing, previews, automatic recalculation and HUD cues. Greyhaven Fuel and Drift Crew now have distinct signs and approach markings. Added per-model Harbor Run best splits. Revised brake assist, direction selection and steering. Fixed a stale suspension contact on return to the garage and pedestrians blocking driveways. All 14 regressions passed, including driving all three customer routes in sequence. Rebuilt and smoke launched the Godot pack. Inspected new captures on Linux llvmpipe. See TEST_REPORT.md for scope and KNOWN_ISSUES.md for remaining limitations.
+
+Next, assess the route cues, steering and braking on a physical controller and a provisioned Apple device. Rebuild Apple exports before testing. The HUD still needs real driver feedback at speed. Further work should improve traffic yielding and profile the new map on hardware.

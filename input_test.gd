@@ -24,6 +24,21 @@ func run():
 	await process_frame
 	var ui=g.ui
 	ui.layout(Rect2(0,0,1280,720))
+	finger(g,0,ui.radar.position,true)
+	assert(ui.page=="map" and ui.chart.visible)
+	finger(g,0,ui.radar.position,false)
+	g.action("map")
+	assert(ui.page=="" and not ui.chart.visible)
+	var controller_map=InputEventJoypadButton.new()
+	controller_map.button_index=JOY_BUTTON_DPAD_RIGHT
+	controller_map.pressed=true
+	g._input(controller_map)
+	assert(ui.page=="map")
+	g.action("pause")
+	ui.menu("pause")
+	g._input(controller_map)
+	assert(ui.page=="pause")
+	ui.menu("")
 	var gas=ui.pedals.Gas
 	assert(not gas.visible)
 	finger(g,1,gas.get_global_rect().get_center(),true)

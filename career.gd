@@ -13,7 +13,9 @@ const RECIPES = {
 	"ECU":["Meter","Board","Wire","Bolt"]
 }
 const ROUTE = [Vector2(0,-16),Vector2(90,-16),Vector2(90,-106),Vector2(0,-106),Vector2(0,-196),Vector2(-90,-196),Vector2(-90,-16),Vector2(0,-16)]
-var data = {"jobs":{"active":"","clean":true,"completed":0},"version":1,"opened":[],"shattered":[],"cash":320,"bag":{"Wrench":1,"Meter":1,"Wire":1,"Bolt":2,"Soap":1},"locker":{},"xp":{"Driving":0.0,"Mechanics":0.0,"Engineering":0.0,"Fitness":0.0},"best":0.0,"night":true,"quality":true,"assist":true,"touch":false,"cars":[],"drops":[],"seat":-1,"pos":[0,0.2,4]}
+const MODELS=["vela","kestrel","atlas"]
+var splits=[]
+var data = {"pace":{},"jobs":{"active":"","clean":true,"completed":0},"version":1,"opened":[],"shattered":[],"cash":320,"bag":{"Wrench":1,"Meter":1,"Wire":1,"Bolt":2,"Soap":1},"locker":{},"xp":{"Driving":0.0,"Mechanics":0.0,"Engineering":0.0,"Fitness":0.0},"best":0.0,"night":true,"quality":true,"assist":true,"touch":false,"cars":[],"drops":[],"seat":-1,"pos":[0,0.2,4]}
 var jobs=preload("dispatch.gd").new()
 var gate = -1
 var timer = 0.0
@@ -108,17 +110,43 @@ func service(car,index):
 	car.refresh()
 	return true
 
+func toggle_run():
+	gate=0 if gate<0 else -1
+	timer=-3.
+	splits=[]
+
+func record(kind):
+	return data.pace.get(MODELS[kind],[]) if kind>=0 else []
+
+func split_text():
+	var previous=record(int(data.seat))
+	if previous.is_empty():return "SET A FIRST TIME"
+	if gate<=0 or splits.is_empty():return "CAR BEST    %.2f s"%previous[-1]
+	return "SPLIT %02d    %+.2f s   vs best"%[gate,splits[-1]-previous[gate-1]]
+
+func finish_run():
+	gate=-1
+	var kind=int(data.seat)
+	var previous=record(kind)
+	var personal=previous.is_empty() or timer<previous[-1]
+	if personal and kind>=0 and splits.size()==ROUTE.size():
+		data.pace[MODELS[kind]]=splits.duplicate()
+	data.best=timer if not data.best else minf(timer,data.best)
+	data.cash+=250
+	data.xp.Driving+=100
+	var verdict="CAR BEST" if personal else "%+.2f s"%(timer-previous[-1])
+	result="FINISH   %.2f s    %s    +$250   +100 XP"%[timer,verdict]
+
 func tick(dt,pos,speed,angle,impact):
+	var finished=false
 	if gate>=0:
 		timer+=dt
 		if timer>=0 and pos.distance_to(ROUTE[gate])<9:
+			splits.append(timer)
 			gate+=1
 			if gate==ROUTE.size():
-				gate=-1
-				data.best=timer if not data.best else minf(timer,data.best)
-				data.cash+=250
-				data.xp.Driving+=100
-				result="FINISH   %.2f s    +$250   +100 XP"%timer
+				finish_run()
+				finished=true
 	if impact>5: chain=0
 	elif speed>7 and angle>13 and angle<75:
 		chain+=dt*angle*minf(4,speed/8)
@@ -130,7 +158,7 @@ func tick(dt,pos,speed,angle,impact):
 				var reward=int(chain/4*(1+level("Driving")*0.1))
 				data.cash+=reward
 				data.xp.Driving+=chain/5
-				result="DRIFT   %d pts    +$%d"%[chain,reward]
+				if not finished:result="DRIFT   %d pts    +$%d"%[chain,reward]
 			chain=0
 
 const PATH="user://greyhaven.json"
@@ -140,6 +168,7 @@ func decode_slot(file):
 	if not v is Dictionary:return null
 	# Old version 1 saves recorded loot only and predate delivery jobs.
 	if not v.has("shattered"):v.shattered=[]
+	if not v.has("pace"):v.pace={}
 	if not v.has("jobs"):v.jobs=preload("dispatch.gd").new().snapshot()
 	return v if valid(v) else null
 
@@ -175,7 +204,12 @@ func numbers(a,count,low,high):
 	return true
 func valid(v):
 	if not v is Dictionary or not v.has_all(data.keys()) or v.version!=1:return false
-	if not jobs.valid(v.jobs):return false
+	if not jobs.valid(v.jobs) or not v.pace is Dictionary:return false
+	for model in v.pace:
+		var times=v.pace[model]
+		if not model in MODELS or not numbers(times,ROUTE.size(),0.,1e10):return false
+		for i in range(1,times.size()):
+			if times[i]<=times[i-1]:return false
 	if not numbers(v.pos,3,-500,500) or not numbers([v.cash,v.best],2,0,1e10):return false
 	if not numeric(v.seat) or int(v.seat)!=v.seat or not int(v.seat) in [-1,0,1,2]:return false
 	for key in ["touch","night","assist","quality"]:

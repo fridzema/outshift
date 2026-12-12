@@ -37,3 +37,7 @@ With the revised wet-road shader, traffic audio and vehicle contact shading, a r
 ## Dispatch screen checks on Linux
 
 The 1280 × 720 software OpenGL check with Mesa llvmpipe under dummy X11 reported 465 draws on the order board, 341 on the rainy approach and 312 at the daytime yard. Short fixed-step captures reported 1–2 FPS during concurrent headless testing. These are inspection frames, unsuitable for hardware comparisons. See artifacts/dispatch-render.log. No Apple benchmark was repeated for this revision.
+
+## District map and destination captures
+
+Godot 4.7.2, Linux x86_64, 1280 × 720, Mesa 25.0.7 llvmpipe OpenGL compatibility renderer, local dummy X display. Capture samples reported 637 draws for the paused map, 310 for the fuel approach, 239 at the pumps, 211 at Drift Crew and 183 at the arena. Reported throughput was 1–2 FPS during a parallel regression run. This host uses CPU rendering and a fixed-step capture script. Neither these frames nor the headless route time measures target-device throughput. V-Sync was unavailable. Raw output is in artifacts/navigation-render.log.

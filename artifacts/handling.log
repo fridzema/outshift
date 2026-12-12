@@ -1,0 +1,9 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+stationary reverse gear -1
+swerve m 1.63082122802734 speed 11.6455984115601 slip 0.89437581551503
+parking lock deg 33.8045099127186 yaw deg 29.4533807955499 reverse yaw deg 30.4217820915473
+spin recovery m/s 0.51073241233826 yaw rate -0.00460407556966 gear -1
+manual locked ticks 150 spin stop tick 221
+stopped tick 336 reverse tick 354 distance 21.314962387085 locked ticks 0
+PASS handling

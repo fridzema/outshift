@@ -256,46 +256,194 @@ func forecourt():
 	building(27,24,15,19,9,"457379")
 	building(0,51,60,19,8,"67504a","GREYHAVEN   /   FREIGHT")
 
+# Ground and roof lettering is set above paint, below tyre contact shadows.
+func stencil(text,x,y,z,tint,size,angle=0.):
+	label(text,x,y,z,tint,size)
+	var ink=group.get_child(-1)
+	ink.rotation=Vector3(-PI*.5,angle,0.)
+	ink.modulate=Color(tint)
+	ink.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
 func petrol():
-	building(45,-85,29,14,6,"406471","NOVA    FUEL")
+	building(45,-85,29,14,6,"406471","GREYHAVEN   FUEL")
+	# The canopy cuts away without hiding the islands or their collision bodies.
 	start(45,-53)
-	box(0,5,0,26,.7,13,"d6e0d9")
-	box(0,5.16,0,26.2,.3,13.2,RED,true)
-	box(0,4.89,0,26.2,.13,13.2,GOLD,true)
-	label("NOVA   /   24",0,5,6.7,"ffffdf",.008)
+	box(0,5,0,26,.76,13,"243645")
+	box(0,5.21,0,26.2,.25,13.2,RED,true)
+	box(0,4.7,0,26.2,.07,13.2,"fff2da",true)
+	for side in [-1,1]:
+		box(0,5.04,side*6.62,14,1.08,.14,"1a2734")
+		label("G R E Y H A V E N    F U E L",0,5.04,6.71*side,"fff4e1",.009,PI if side<0 else 0)
+		for j in 3:
+			box(side*(8.4+j*.48),5.44,0,.25,.06,12.6,[GOLD,RED,"bd3922"][j],false,-.16)
+		# Louvered heat exchangers and cap rails
+		box(side*11.4,5.65,0,2.1,.54,6.3,"62767b")
+		box(side*11.4,5.94,0,1.91,.05,6.01,IRON)
+		for j in 19:box(side*11.4,6,-2.79+.31*j,1.85,.06,.085,TRIM)
+		box(0,5.46,side*6.35,26,.17,.18,TRIM)
+		for x in [-9,0,9]:
+			box(x,4.6,side*3,2,.15,1,"fceede",true)
+			lamps.append([Vector3(45+x,4,-53+side*3),Color("ffe7c0")])
+	# Twin amber and vermilion chevrons, repeated on the forecourt.
+	for side in [-1,1]:
+		box(0,5.43,side*3.4,12,.06,.08,"9eabaa")
+		for j in 2:
+			box(-.68+j*1.72,5.46,side*1.11,1.08,.08,2.78,RED if j else GOLD,false,side*.56)
+	stencil("GREYHAVEN",0,5.54,4.62,"ffeed0",.018)
+	flush()
+	blocks.append([group,AABB(Vector3(32,4,-60),Vector3(26,2,14))])
+
+	start(45,-53)
 	for x in [-9,0,9]:
 		box(x,2.45,0,.6,4.9,.6,IRON)
 		solid(45+x,2.4,-53,1.5,4.8,5.2)
 		box(x,.16,0,1.5,.32,5.2,TRIM)
-		for s in [-1,1]:
-			box(x,1,s*1.5,1.1,1.8,.85,RED)
-			box(x,1.35,s*1.5,1.13,.53,.88,IRON)
-			box(x,1.46,s*1.5,.7,.25,.91,CYAN,true)
-			box(x,4.6,s*3,2,.15,1,"fceede",true)
-			lamps.append([Vector3(45+x,4,-53+s*3),Color("ffe7c0")])
-	flush()
-	blocks.append([group,AABB(Vector3(32,4,-60),Vector3(26,2,14))])
+		box(x,.18,0,1.52,.12,5.22,GOLD)
+		for side in [-1,1]:
+			box(x,1,side*1.5,1.1,1.8,.85,RED)
+			box(x,1.35,side*1.5,1.13,.53,.88,IRON)
+			box(x,1.46,side*1.5,.7,.25,.91,CYAN,true)
+			box(x,1.93,side*1.5,1.2,.14,.95,"f4e3bf")
+			box(x,2.71,side*.32,.36,2.16,.055,"ffbc69",true)
+			for k in [-1,1]:
+				box(x+.58*k,1.13,side*1.5,.07,1.27,.14,IRON)
+				box(x+.62*k,.89,side*1.5,.07,.45,.17,GOLD)
+				box(x+.52*k,.67,side*2.35,.13,.93,.13,GOLD)
+				box(x+.52*k,1,side*2.35,.14,.1,.14,IRON)
+		for k in 6:
+			box(x,.012,-3.3-.56*k,1.84,.014,.19,GOLD,false,-.32)
+	for side in [-1,1]:
+		for i in 4:
+			box(side*(4.5+9*i),.014,-16,.11,.015,8,"dbd8cb")
+		box(side*4.5,.013,0,.13,.015,15.2,"d6d5bd")
+	flush(75)
+	fuel_apron()
+
+func fuel_apron():
+	start(45,-42)
+	# Paint stays outside the delivery ring, apart from the stop box corners.
+	for side in [-1,1]:
+		for k in [-1,1]:
+			box(side*1.93,.014,k*2.77,.81,.018,.12,"faf4dd")
+			box(side*2.28,.014,k*2.36,.12,.018,.84,"faf4dd")
+		box(side*5.96,.014,.34,.14,.016,8.8,GOLD)
+		box(side*6.98,.014,.34,.14,.016,8.8,GOLD)
+		for i in 10:
+			box(side*6.48,.014,-3.58+i*.87,1.16,.016,.22,GOLD,false,-side*.54)
+		for i in 2:
+			box(.83*side,.014,9.52+i*1.92,2.18,.016,.75,RED if i else GOLD,false,-side*.57)
+		for i in 5:
+			box(side*4.86,.014,5.9+i*1.87,.17,.012,1.03,"ecdbc0")
+			box(side*8.15,.016,5.92+i*1.61,.12,.016,1.07,"fff2b0",true)
+	# Slim monolith on the forecourt margin. All entrance lanes remain open.
+	var x=10.4
+	var z=9.7
+	box(x,.29,z,3.54,.56,1.22,IRON)
+	box(x,2.83,z,2.92,5.28,.59,"162739")
+	box(x,4.86,z,3.03,1.26,.62,"ae331f")
+	box(x,5.55,z,3.06,.1,.63,GOLD,true)
+	for side in [-1,1]:
+		box(x+side*1.51,2.88,z,.09,5.24,.64,RED,true)
+		box(x,3.83,z+side*.31,2.5,.06,.04,TRIM)
+		for j in 3:
+			box(x,1.23+.82*j,z+side*.31,2.49,.045,.04,"6a8087")
+	label("GH   /   24",x,4.89,z+.34,"fff2e1",.006)
+	label("95    1.89
+98    2.09
+D      1.79",x,2.56,z+.34,"ffab48",.0054)
+	lamps.append([Vector3(45+x,3.4,-42+z),Color("ff732a")])
+	stencil("G R E Y H A V E N    F U E L",0,.039,6.82,"ffe5ad",.009)
+	flush(78)
+
+const VIOLET="9554ea"
+const ACID="d4f853"
+const CHALK="d3dbd3"
 
 func drift_pad():
 	start(135,29)
 	for r in [10,23,29]:
 		for i in 84:
 			var a=TAU*i/84
-			box(r*sin(a),.018,r*cos(a),r*.078,.02,.18,GOLD if r==23 else TRIM,false,a)
+			# Break the circles at the west gate to leave a clear receiving lane.
+			if r>10 and sin(a)<0 and abs(r*cos(a))<6.:continue
+			box(r*sin(a),.018,r*cos(a),r*.078,.02,.18,ACID if r==23 else TRIM,false,a)
+			if r==29 and i%7<3:
+				box((r+.61)*sin(a),.018,(r+.61)*cos(a),r*.074,.02,.69,VIOLET,false,a)
 	for i in 14:
 		var a=TAU*i/14
 		box(5*sin(a),.018,5*cos(a),1,.02,3,TRIM,false,a)
+	stencil("D C",0,.04,0,ACID,.024)
 	for s in [-1,1]:
 		for t in [-1,1]:
-			lamp(29*s,29*t,RED)
+			lamp(29*s,29*t,VIOLET if t<0 else "ff8054")
 			for i in 9:
-				box((10+3*i)*s,.42,33*t,2.99,.84,.6,RED if i%2 else TRIM)
+				box((10+3*i)*s,.42,33*t,2.99,.84,.6,VIOLET if i%2 else TRIM)
 			solid(135+22*s,.42,29+33*t,27,.84,.6)
 	flush()
 	for i in 12:
 		var a=TAU*i/12
 		prop(135+15*sin(a),29+15*cos(a),0)
-	for i in [-1,1]:container(135+i*18,-6,0,"9f4337")
+	for i in [-1,1]:container(135+i*18,-6,0,"514294")
+	drift_entry()
+	drift_tower()
+
+func drift_entry():
+	start(113,29)
+	# Checker strip, painted pit box and slanted crew emblem.
+	for j in 3:
+		for i in 14:
+			box(-10+j*.53,.015,(i-6.5)*.53,.52,.014,.52,CHALK if (i+j)%2 else IRON)
+	for side in [-1,1]:
+		box(-6,.015,side*5.42,14,.014,.19,ACID)
+		box(-6,.015,side*5.83,14,.014,.39,VIOLET)
+		for k in [-1,1]:
+			box(k*2.82,.015,side*1.58,.12,.014,.71,CHALK)
+			box(k*2.34,.015,side*1.89,1,.014,.12,CHALK)
+		for j in 2:
+			box(-6.3-j*1.16,.015,side*.65,.39,.014,1.6,ACID,false,-side*.55)
+		# Lightweight floodlight trusses outside the 12 m approach.
+		var z=7.1*side
+		box(-11,.18,z,1.35,.36,1.35,IRON)
+		for offset in [-1,1]:
+			box(-11+offset*.32,2.26,z,.11,4.42,.16,TRIM)
+		for k in 7:
+			box(-11,.64+k*.52,z,.74,.08,.23,IRON)
+		box(-11,4.64,z,1.79,1.02,.52,IRON)
+		for i in 3:
+			for j in 2:
+				box(-11+(i-1)*.52,4.44+j*.41,z,.43,.33,.55,"d7b4ff",true)
+		box(-11,2.32,z,.55,3.2,.32,VIOLET,true)
+		lamps.append([Vector3(102,4.44,29+z),Color("b78bff")])
+		for i in 4:
+			box(-8.2+i*2.3,.018,z,1.58,.021,.12,VIOLET,true)
+	for i in 3:
+		box(-4.88+i*.64,.014,-7.95,.49,.016,1.94,VIOLET if i==0 else ACID,false,.37)
+	stencil("D R I F T   C R E W",1.14,.039,-7.95,"e0ebc8",.013)
+	stencil("P I T    /    0 1",-5.1,.039,8,"e0ebc8",.008)
+	flush(80)
+
+func drift_tower():
+	# Container-top timing booth, supported entirely by the existing container.
+	start(117,-6)
+	box(0,2.85,0,11.8,.3,2.52,IRON)
+	box(0,4.17,0,10.43,2.43,2.23,"273542")
+	box(0,4.38,0,10.63,1.24,2.32,"426075")
+	for i in 7:
+		box(-5.1+i*1.7,4.4,0,.12,1.24,2.38,IRON)
+	box(0,5.45,0,11.28,.29,2.48,VIOLET,true)
+	box(0,5.73,0,11.33,.16,2.54,IRON)
+	box(0,3.17,0,10.44,.09,2.25,ACID,true)
+	box(0,1.62,1.44,10.98,1.73,.11,IRON)
+	label("D R I F T   C R E W    /    0 1",0,1.64,1.51,ACID,.009)
+	for side in [-1,1]:
+		box(side*4.63,5.91,0,.13,4.28,.14,TRIM)
+		box(side*4.63,8.1,0,.18,.21,.18,RED,true)
+		box(side*4.63,6.62,0,1.24,1.21,.86,IRON)
+		for i in 3:
+			box(side*4.63,6.23+i*.4,0,1,.27,.87,"e1cbff",true)
+		lamps.append([Vector3(117+side*4.63,6.43,-4),Color("d8b8ff")])
+	flush(95)
+	blocks.append([group,AABB(Vector3(111,2.7,-7.3),Vector3(12,5.4,2.6))])
 
 var crate_origins={}
 
@@ -507,6 +655,11 @@ func commuter(x,z,walking):
 	start(0,0)
 	var body=AnimatableBody3D.new()
 	body.sync_to_physics=false
+	# Pedestrians can block the walking controller but never act as concrete
+	# bollards under a suspension ray. They yield at vehicle crossings.
+	if walking:
+		body.collision_layer=2
+		body.collision_mask=0
 	shape(body, Vector3(.46,1.66,.46) if walking else Vector3(1.82,1.42,4.22))
 	if walking:
 		var coat=["ce6539","6394aa","d0b272","954441"][rng.randi()%4]
@@ -548,8 +701,9 @@ func commuter(x,z,walking):
 	var probe=RayCast3D.new()
 	body.add_child(probe)
 	probe.target_position=Vector3(0,0,-1.4 if walking else -7)
-	traffic.append({body=body,path=path,walk=walking,origin=Vector3(x,0,z),dist=dist,probe=probe,v=0.,speed=rng.randf_range(1.1,1.8) if walking else rng.randf_range(6.5,10.)})
+	traffic.append({avoid=Vector3.ZERO,body=body,path=path,walk=walking,origin=Vector3(x,0,z),dist=dist,probe=probe,v=0.,speed=rng.randf_range(1.1,1.8) if walking else rng.randf_range(6.5,10.)})
 
+var traffic_velocity=Vector3.ZERO
 var traffic_center=Vector3.ZERO
 var focus=Vector3.ZERO
 var active_npcs=0
@@ -568,7 +722,7 @@ func _physics_process(dt):
 		var active=body.position.distance_squared_to(traffic_center)<(4225 if quality else 2025)
 		if active!=body.visible:
 			body.visible=active
-			body.collision_layer=1 if active else 0
+			body.collision_layer=(2 if n.walk else 1) if active else 0
 			n.probe.enabled=active
 		if not active:
 			# Keep distant agents dormant until the player approaches their block
@@ -589,6 +743,21 @@ func _physics_process(dt):
 		var pos=n.origin+n.path.sample_baked(n.dist)
 		if active:
 			var ahead=n.origin+n.path.sample_baked(fmod(n.dist+1.,n.path.get_baked_length()))
+			if n.walk:
+				var avoid=Vector3.ZERO
+				var velocity=Vector3(traffic_velocity.x,0,traffic_velocity.z)
+				if velocity.length_squared()>4.:
+					var from_car=pos-traffic_center
+					from_car.y=0
+					var t=clampf(from_car.dot(velocity)/velocity.length_squared(),0.,1.4)
+					var separation=from_car-velocity*t
+					if separation.length_squared()<9.:
+						var side=velocity.normalized().cross(Vector3.UP)
+						var direction=1. if separation.dot(side)>=0 else -1.
+						avoid=side*direction*(3.-absf(separation.dot(side)))
+				n.avoid=n.avoid.move_toward(avoid,dt*(4. if avoid!=Vector3.ZERO else 1.5))
+				pos+=n.avoid
+				ahead+=n.avoid
 			body.look_at_from_position(pos,ahead)
 			if n.walk: body.get_child(1).rotation.z=.055*sin(n.dist*5)
 		else:body.position=pos

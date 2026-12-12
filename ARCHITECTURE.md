@@ -10,3 +10,9 @@ The only authored scene is main.tscn. main.gd assembles and coordinates the sess
 Porting to Unity would require recreating the scene builder, shaders, controls, UI, serialization and physics adapters. Carry over the measured handling targets, tuning values, map coordinates, progression rules and regression scenarios. Godot physics and rendering behavior cannot be assumed identical in PhysX and URP.
 
 `dispatch.gd` holds the order catalog and delivery state. The career snapshot stores stable order ID, clean-driving flag and completion count. Dwell time resets on exit or reload. Earlier version 1 slots default to no job. Save operations validate the temporary JSON before replacing either slot and only back up a decodable primary. The shared yard footprint in surface.gd drives wheel friction and the pavement shader.
+
+## Navigation and pace
+
+`navigation.gd` owns the AStar2D street graph, client driveways and temporary destination. It projects the actor to the closest segment, compares routes through both ends and removes collinear intermediate nodes. The garage block has no through street. The current cue advances eight metres before a junction. The map uses the same road pairs and AABBs from world generation. `district_map.gd` draws the north-up chart, while cockpit.gd draws the rotating HUD and handles touch and controller selection. The graph recomputes when a destination changes or the actor moves roughly 0.7 m from the previous planning point.
+
+The optional version 1 field `pace` maps stable car IDs to eight strictly increasing elapsed times from each car's quickest finished lap. Older slots default to an empty dictionary and retain their overall best. Current splits and manual routes belong to the runtime session.

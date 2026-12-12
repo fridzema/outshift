@@ -10,6 +10,7 @@ var stats
 var hint
 var dial
 var info
+var chart
 var radar
 var pin
 var stick
@@ -64,6 +65,11 @@ func init(g):
 	dial.draw.connect(gauges)
 	info=label(hud,Vector2(45,87),Vector2.ZERO,16)
 	pin=label(hud,Vector2.ZERO,Vector2.ZERO,18,ICE)
+	chart=preload("district_map.gd").new()
+	chart.game=game
+	add_child(chart)
+	chart.hide()
+	chart.resized.connect(chart.queue_redraw)
 	radar=Control.new()
 	hud.add_child(radar)
 	radar.position=Vector2(141,size.y-132)
@@ -136,6 +142,10 @@ func position_hint():
 func place_menu(scroll):
 	scroll.position=safe.position+Vector2(36,24)
 	scroll.size=Vector2(minf(600 if page=="title" else 688,safe.size.x-72),safe.size.y-48)
+	if page=="map":
+		scroll.size.x=minf(safe.size.x*.4,450)
+		chart.position=scroll.position+Vector2(scroll.size.x+10,0)
+		chart.size=Vector2(safe.size.x-scroll.size.x-82,scroll.size.y)
 
 func release_touch():
 	game.pad.release_touch()
@@ -151,10 +161,8 @@ func draw_stick():
 func map():
 	radar.draw_circle(Vector2.ZERO,94,INK)
 	var angle=game.cam.rotation.y
-	for x in [-180,-90,0,90,180]:
-		radar.draw_line(Vector2(x,-196).rotated(angle)*.34,Vector2(x,164).rotated(angle)*.34,Color.SLATE_GRAY,3)
-	for z in [-196,-106,-16,74,164]:
-		radar.draw_line(Vector2(-180,z).rotated(angle)*.34,Vector2(180,z).rotated(angle)*.34,Color.SLATE_GRAY,3)
+	for road in game.nav.roads:
+		radar.draw_line(road[0].rotated(angle)*.34,road[1].rotated(angle)*.34,Color.SLATE_GRAY,3)
 	var a=game.life
 	if a.gate>=0:
 		var route=PackedVector2Array([game.flat().rotated(angle)*.34])
@@ -163,10 +171,12 @@ func map():
 		radar.draw_polyline(route,Color("30cec6"),4,true)
 		radar.draw_line(route[0],route[1],Color.WHITE,4,true)
 		radar.draw_arc(route[1],6,0,TAU,24,ICE,2,true)
-	if a.jobs.active:
-		var target=game.goal().rotated(angle)*.34
-		radar.draw_line(game.flat().rotated(angle)*.34,target,Color.ORANGE,2,true)
-		radar.draw_arc(target,6,0,TAU,24,Color.ORANGE,2,true)
+	if game.nav.route.size():
+		var ink=Color.ORANGE if a.jobs.active else ICE
+		var path=PackedVector2Array([game.flat().rotated(angle)*.34])
+		for p in game.nav.route:path.append(p.rotated(angle)*.34)
+		radar.draw_polyline(path,ink,3,true)
+		radar.draw_arc(path[-1],6,0,TAU,24,ink,2,true)
 	for p in [Vector2.ZERO,Vector2(135,29)]:
 		radar.draw_circle(p.rotated(angle)*.34,4,Color.ORANGE)
 	var pos=game.flat().rotated(angle)*.34
@@ -205,7 +215,7 @@ func update():
 	if s.touch:
 		stick.queue_redraw()
 		for b in pedals.values():b.visible=driving
-		actions.race.visible=driving
+		actions.race.visible=driving and not game.life.jobs.active
 		actions.race.text="Cancel" if game.life.gate>=0 else "Race"
 		actions.tow.visible=driving
 		actions.shop.visible=game.near_shop()
@@ -228,19 +238,27 @@ func update():
 	if a.gate>=0:
 		var clock="START IN %d"%ceili(-a.timer) if a.timer<0 else "%.2f s"%a.timer
 		lines="HARBOR RUN    %d / %d     %s\n%s    %d m\n"%[a.gate+1,a.ROUTE.size(),clock,gate_hint(a),roundi(game.goal().distance_to(game.flat()))]
+		lines+=a.split_text()+"\n"
 	if a.jobs.active:
 		var o=a.jobs.order()
 		lines="DELIVER   %s   /   $%d%s\n%s\n"%[o.item,o.pay," + $30" if a.jobs.clean else "",a.jobs.status(s.bag,game.flat()) if c else "Enter a vehicle"]
+	elif game.nav.current:
+		lines="ROUTE   /   "+game.nav.STOPS[game.nav.current].client+"\n"
+	if game.nav.route.size() and game.nav.remaining>5 and (not a.jobs.active or (c and s.bag.has(a.jobs.order().item))):
+		if a.jobs.active:
+			lines=lines.get_slice("\n",0)+"\n"+a.jobs.order().client+"    /    %d m left\n"%roundi(game.nav.remaining)
+		if game.nav.route.size()>1 or not a.jobs.active:lines+=game.nav.cue(game.flat())+"\n"
 	if a.chain>0:lines+="  DRIFT   %d pts   %d°  \n"%[a.chain,c.slip if c else 0]
 	if game.debug:lines+="  %d fps   %.1f ms    %d draws    %d active bodies    %.0f MB    %d traffic  "%[Engine.get_frames_per_second(),Performance.get_monitor(Performance.TIME_PROCESS)*1000,Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),Performance.get_monitor(Performance.PHYSICS_3D_ACTIVE_OBJECTS),Performance.get_monitor(Performance.MEMORY_STATIC)/1e6,game.world.active_traffic+game.world.active_npcs]
 	info.text=lines.strip_edges()
 	info.visible=lines!=""
-	pin.visible=a.gate>=0 or a.jobs.active!=""
+	pin.visible=a.gate>=0 or (game.nav.route.size()>0 and game.nav.remaining>5)
 	if pin.visible:
-		var diff=game.goal()-game.flat()
-		pin.text="◆"
+		var diff=(game.goal() if a.gate>=0 else game.nav.route[0])-game.flat()
+		var bearing=diff.rotated(game.cam.rotation.y)
+		pin.text=["→","↘","↓","↙","←","↖","↑","↗"][posmod(roundi(bearing.angle()/(PI*.25)),8)]
 		pin.modulate=Color.ORANGE if a.jobs.active else ICE
-		pin.position=size*.5+diff.rotated(game.cam.rotation.y).normalized()*210-pin.size*.5
+		pin.position=size*.5+bearing.normalized()*210-pin.size*.5
 
 func line():
 	row=HBoxContainer.new()
@@ -295,8 +313,8 @@ func title_screen(d):
 workshop, then install it for a faster run through the port.")
 	section("CONTROLS")
 	var guide="Drag to steer. Hold Gas to drive and Brake to reverse.
-Tap Use to collect parts or enter a parked car." if d.touch else "WASD   Move or drive       E   Interact       G   Workshop
-Space   Handbrake           R   Race           Esc   Pause"
+Tap Use to interact and the minimap for directions." if d.touch else "WASD   Move or drive       E   Interact       G   Workshop
+Space   Handbrake   R   Race       M   Map       Esc   Pause"
 	note(guide)
 	section("SESSION")
 	var i=0
@@ -311,6 +329,7 @@ Space   Handbrake           R   Race           Esc   Pause"
 
 func menu(id):
 	page=id
+	chart.visible=id=="map"
 	game.get_tree().paused=id!=""
 	hud.visible=!id
 	release_touch()
@@ -340,12 +359,16 @@ func menu(id):
 		title_screen(d)
 		first.grab_focus.call_deferred()
 		return
+	if id=="map":
+		map_screen()
+		return
 	var heading={"shop":"MOTOR WORKS","pack":"INVENTORY","pause":"PAUSED","reset":"NEW GAME"}
 	note(heading.get(id,id.to_upper())+"    /    $%d"%d.cash,32,Color.WHITE)
 	note(game.notice.left(56) if game.notice else "GREYHAVEN     /     PORT  07",16,ICE)
 	line()
 	choice("Resume",menu.bind(""),156)
 	if id in ["pause","reset"]:
+		if id=="pause":choice("Map",menu.bind("map"),82)
 		choice("Load",game.action.bind("load"))
 		if id=="pause":choice("Save",game.action.bind("save"))
 		choice("Confirm reset" if id=="reset" else "New game",game.reset_game if id=="reset" else menu.bind("reset"))
@@ -362,7 +385,7 @@ func menu(id):
 		for key in a.jobs.ORDERS:
 			var o=a.jobs.ORDERS[key]
 			if a.jobs.active and a.jobs.active!=key:continue
-			section("%s    /    %d m"%[o.client.to_upper(),game.flat().distance_to(o.point)])
+			section("%s    /    %d m"%[o.client.to_upper(),game.nav.distance(game.flat(),game.nav.path(game.flat(),key))])
 			line()
 			var ready=d.bag.has(o.item)
 			var title="Deliver "+o.item+"    $%d"%o.pay if ready else "Need "+o.item
@@ -380,6 +403,8 @@ func menu(id):
 		choice("Parts & craft",menu.bind("pack"),182)
 		choice("Next car",game.cycle,130)
 		choice("Deliveries",menu.bind("deliveries"),135)
+		var pace=a.record(c.kind)
+		if pace.size():note("HARBOR RUN     /     Car best    %.2f s     •     District best    %.2f s"%[pace[-1],d.best],16,ICE)
 		section("SERVICE     /     CONDITION AND COST")
 		line()
 		for i in [8,9]:
@@ -420,6 +445,33 @@ func menu(id):
 					if op=="Buy":title+=" $%d"%a.ITEMS[key][2]
 					if op=="Take":title+=" %d"%d.locker.get(key,0)
 					choice(title,game.item.bind(key,op),90)
+	first.grab_focus.call_deferred()
+
+func map_screen():
+	var nav=game.nav
+	var a=game.life
+	var locked=a.gate>=0 or a.jobs.active!=""
+	var selected=a.jobs.active if a.jobs.active else nav.selected
+	note("DISTRICT MAP",32,Color.WHITE)
+	section("HARBOR RUN" if a.gate>=0 else ("DELIVERY IN PROGRESS" if locked else "CHOOSE A DESTINATION"))
+	line()
+	choice("Resume",menu.bind(""),156)
+	if selected and not locked:choice("Clear route",game.navigate.bind(""),172)
+	var n=0
+	for key in nav.STOPS:
+		n+=1
+		line()
+		var stop=nav.STOPS[key]
+		var distance=nav.distance(game.flat(),nav.path(game.flat(),key))
+		var b=choice("%02d    %-20s   %d m"%[n,stop.client,roundi(distance)],game.navigate.bind(key),365)
+		b.disabled=locked
+		b.alignment=HORIZONTAL_ALIGNMENT_LEFT
+		if key==selected:b.add_theme_color_override("font_disabled_color",Color.ORANGE)
+		if key==selected:b.add_theme_stylebox_override("normal",tint(Color("147c77")))
+		if not locked:
+			b.mouse_entered.connect(chart.show_route.bind(key))
+			b.focus_entered.connect(chart.show_route.bind(key))
+	chart.show_route(selected)
 	first.grab_focus.call_deferred()
 
 func gauges():
@@ -477,5 +529,8 @@ func handle_touch(event):
 			pedals[key].set_pressed_no_signal(true)
 			return true
 	# Retain a coasting finger across gaps between pedals.
+	if not tracked and (event.position-radar.position).length()<=94.*radar.scale.x:
+		game.action("map")
+		return true
 	if tracked:pad.fingers[index]=""
 	return tracked

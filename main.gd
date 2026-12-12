@@ -3,6 +3,7 @@ const names=["Vela Compact","Kestrel R320","Atlas Utility"]
 var quality_fps=60 if OS.has_feature("macos") else 30
 var life=preload("career.gd").new()
 var state=life.data
+var nav=preload("navigation.gd").new()
 var pad=preload("controls.gd").new()
 var ui=preload("cockpit.gd").new()
 var audio=preload("sound.gd").new()
@@ -71,6 +72,7 @@ func _ready():
 	world.shattered.connect(salvage.bind(true),CONNECT_DEFERRED)
 	pilot.process_mode=PROCESS_MODE_PAUSABLE
 	pilot.position=Vector3(0,.2,4)
+	pilot.collision_mask=3
 	add_child(pilot)
 	for k in 3:
 		var c=load("res://car.gd").new()
@@ -117,8 +119,18 @@ func actor():return car() if car() else pilot
 func flat():
 	var p=actor().position
 	return Vector2(p.x,p.z)
+func navigate(key):
+	if life.jobs.active or life.gate>=0:return
+	nav.selected=key
+	var arrived=nav.refresh(flat(),life.jobs,life.gate)
+	ui.menu("")
+	if arrived:say("Already at "+arrived)
+	elif key:say("Route to "+nav.STOPS[key].client)
+	else:say("Route cleared")
+
 func goal():
 	if life.jobs.active:return life.jobs.order().point
+	if nav.selected and life.gate<0:return nav.STOPS[nav.selected].point
 	return life.ROUTE[maxi(0,life.gate)]
 
 func dispatch(id):
@@ -128,6 +140,8 @@ func dispatch(id):
 	elif not near_shop() or life.gate>=0:
 		say("Finish the race and return to G")
 	elif life.jobs.accept(id,state.bag):
+		nav.clear()
+		nav.refresh(flat(),life.jobs,life.gate)
 		say("Stop at "+life.jobs.order().client+" for 1.5 seconds")
 		ui.menu("")
 		return
@@ -138,6 +152,7 @@ func near_shop():return flat().length()<13
 func selected():return cars[index]
 
 func restore():
+	nav.clear()
 	state=life.data
 	world.restore_crates(state.shattered)
 	life.gate=-1
@@ -295,7 +310,8 @@ func context():
 func prompt():
 	if notice:return notice
 	if car() and life.gate>=0:return "R  Cancel run     Space  Handbrake     T  Tow"
-	if car():return "E  Exit     R  Harbor Run     "+("G  Workshop" if near_shop() else "T  Tow to G")
+	if car() and life.jobs.active:return "M  Map     I  Delivery     Space  Handbrake"
+	if car():return "E  Exit     M  Map     R  Race     "+("G  Workshop" if near_shop() else "T  Tow to G")
 	var b=closest(drops,2.)
 	if b:return "E   Collect "+b.get_meta("key")
 	var use=context()
@@ -370,6 +386,9 @@ func tow(c):
 	say("Garage bays occupied   /   Try again later")
 
 func action(id):
+	if id=="map" and ui.page in ["","map"]:
+		ui.menu("" if ui.page=="map" else "map")
+		return
 	if id=="pause":
 		ui.menu("pause" if !ui.page else "")
 		return
@@ -404,8 +423,8 @@ func action(id):
 				say("Finish delivery or cancel in Inventory")
 				return
 			if car():
-				life.gate=0 if life.gate<0 else -1
-				life.timer=-3.
+				nav.clear()
+				life.toggle_run()
 				say("Harbor Run   /   Follow the green gates" if life.gate>=0 else "Harbor Run cancelled")
 		"tow":
 			if car():tow(car())
@@ -443,6 +462,9 @@ func burst(p,wash):
 func _physics_process(dt):
 	if get_tree().paused:return
 	world.traffic_center=actor().position
+	world.traffic_velocity=car().linear_velocity if car() else Vector3.ZERO
+	var arrived=nav.refresh(flat(),life.jobs,life.gate)
+	if arrived:say("Arrived at "+arrived)
 	yaw+=dt*(pad.down(KEY_Q)-pad.down(KEY_F)-pad.axis(JOY_AXIS_RIGHT_X))*1.65
 	zoom=clampf(zoom+dt*pad.axis(JOY_AXIS_RIGHT_Y),.65,2.)
 	var c=car()
@@ -497,7 +519,7 @@ func camera(dt,snap=false):
 	cam.h_offset=randf_range(-shake,shake)
 	shake=move_toward(shake,0,dt)
 	rain.position=p+Vector3.UP*15
-	ring.visible=life.gate>=0 or life.jobs.active!=""
+	ring.visible=life.gate>=0 or life.jobs.active!="" or nav.selected!=""
 	ring.mesh.material.emission=Color("ff9933" if life.jobs.active else "54ffe3")
 	ring.position=Vector3(goal().x,.28,goal().y)
 

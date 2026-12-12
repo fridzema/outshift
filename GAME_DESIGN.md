@@ -11,3 +11,9 @@ Motor Works lists the next change beside each installed part. Drivers can buy a 
 ## Port Dispatch
 
 The same ECU can be installed for more torque or delivered to Tide Salvage for $125. Greyhaven Fuel buys a Detail kit for $75. The Drift Crew buys a Service kit for $160. Each order pays 40 driving XP. An impact above 5 m/s forfeits the $30 careful-driving bonus. Orders repeat without a timer. The part stays in the pack until the player stops within five metres at 1 m/s or less for 1.5 continuous seconds. Missing parts can be replaced. Cancellation consumes nothing.
+
+## Exploring and improving lap times
+
+The player can navigate to seven fixed stops without taking a job. Streets connect the garage, fuel station, drift pad and salvage lot to the harbor, hotel and foundry. Active orders reserve the navigation display for the customer. Drivers may take shortcuts. Only the stop and delivery rules affect payment.
+
+The race HUD compares cumulative checkpoint times with the player's fastest complete lap for that car model. This keeps the comparison tied to a single real run. A tuning change keeps the old reference. A canceled or slower run leaves it intact. The overall best remains available across cars.

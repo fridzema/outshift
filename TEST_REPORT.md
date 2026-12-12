@@ -9,12 +9,12 @@ Run ./verify.sh. Scripts exercise the actual project in headless mode at fixed 1
 | Log | Result and coverage |
 |---|---|
 | drive.log | PASS. Ride height, acceleration, shifts, cornering, braking, drift separation and a wall impact. See VEHICLE_PHYSICS.md |
-| world_check.log | PASS. All cars stayed in their parking bays over 150 physics steps. 42 occlusion volumes, 42 route agents, 158 light locations |
+| world_check.log | PASS. All cars stayed in their parking bays over 150 physics steps. 43 occlusion volumes, 42 route agents, 163 light locations |
 | flow.log | PASS. Pickup, failed recipe, ECU craft, stacking, capacity rejection, purchase, sale, deposit, entry, installation, exit, reentry, synthetic race and drift scoring, collision cancellation, repair, wash, save twice, corrupt primary, recover backup, drive to z −24.9, tow, search and door interaction |
 | input.log | PASS. Injected two touch indices, drag, simultaneous steering and gas then release |
 | impact.log | PASS. Character walks, then coupe starts on a collision course, fractures a crate around 10.41 m/s and spawns a bolt |
-| drift.log | PASS. Coupe at drift pad with throttle, right steer and handbrake. Peak 53.38° slip, 29.05 points, $7 reward |
-| route.log | PASS. Input-driven coupe ran all eight checkpoints in 62.9 simulation seconds from the garage. Cash went from $320 to $570 |
+| drift.log | PASS. Coupe at drift pad with throttle, right steer and handbrake. Peak 53.50° slip, 29.05 points, $7 reward |
+| route.log | PASS. Input-driven coupe ran all eight checkpoints in 62.4 simulation seconds from the garage. Cash went from $320 to $570 |
 
 The race and drift drivers supply analog commands. The drift and crate tests position the car at their test sites before applying controls. The isolated service test supplies damage directly and verifies that a brake repair leaves gearbox damage intact. The wall test separately verifies collision damage. This evidence covers connected segments rather than one uninterrupted human session.
 
@@ -46,3 +46,17 @@ All 11 scripts in ./verify.sh passed under Linux Godot 4.7.2. The full route too
 * delivery.log covers a crafted ECU, accepted order, save and reload, a physical drive to Tide Salvage, unloading, a $155 payment and consumption of the part. Additional simulated samples test loss of the bonus, interrupted unloading and duplicate payment prevention. Only the Tide Salvage order received a full driving test.
 * surface.log records dry road, dry gravel and wet gravel Vela speeds of 10.85, 7.56 and 5.79 m/s in the same acceleration test. Dust emission was checked programmatically.
 * ./pack.sh completed the updated export and headless smoke launch. For source screenshots run `./run.sh --audio-driver Dummy --fixed-fps 30 --script dispatch_capture_test.gd` with a display. Inspected dispatch.png, salvage.png and yard.png. The dummy display rejected V-Sync. Earlier Apple results apply to the prior revision.
+
+## District map and handling revision
+
+On Linux with Godot 4.7.2, ./verify.sh completed 14 headless regressions successfully. The individual input test also passed after the final D-pad pause-menu adjustment. The pack was rebuilt and smoke launched with ./pack.sh. No errors appeared in the pack log.
+
+| Log | Additional evidence |
+|---|---|
+| navigation.log | A steering and pedal driver consumed the actual navigation turns and stopped at Fuel, Drift Crew and Tide Salvage, in order. Earnings including clean bonuses were $105, $190 and $155 before deducting supplies. Two tows returned the coupe to Motor Works. No test teleport was used to reach a customer. |
+| handling.log | Assisted Kestrel wet stop from 20 m/s measured 21.31 m with zero rear lock ticks. Lateral displacement reached 1.63 m after one second in the steering test. See VEHICLE_PHYSICS.md for methodology and before/after comparison. |
+| split.log | Synthetic ordered checkpoint times validated positive and negative differences, cancel, slower and faster finishes, model separation, save recovery, malformed timing rejection and old saves. |
+| route.log | Physical time trial finished in 62.4 simulation seconds, earning $250. |
+| input.log | Synthetic touch opened the map from the minimap. D-pad right opened it from play and preserved navigation in the pause menu. |
+
+Inspected the rendered district map and both destinations in artifacts/district.png, approach.png, fuel.png, crew.png and arena.png. The capture script stages stationary vehicle poses. The independent navigation test drives the routes. No physical Apple device or live controller was used.

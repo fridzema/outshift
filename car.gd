@@ -22,6 +22,7 @@ var dirt := .06
 var mods := [0,0,0,0,0,0,0,0]
 var wet := true
 var spec: Dictionary
+var refresh_contacts := false
 var rays: Array[RayCast3D] = []
 var wheels: Array[Node3D] = []
 var spin := [0.,0.,0.,0.]
@@ -34,6 +35,7 @@ var nose: Node3D
 var angle := 0.
 var shift := 0.
 var braking := false
+var direction_hold := 0.
 var previous := Vector3.ZERO
 var cooldown := 0.
 var skid := 0.
@@ -76,6 +78,7 @@ func _ready():
 	refresh()
 
 func park(at: Vector3, heading: float):
+	refresh_contacts = true
 	position = at
 	rotation = Vector3.UP*heading
 	linear_velocity = Vector3.ZERO
@@ -90,6 +93,7 @@ func park(at: Vector3, heading: float):
 	steer = 0.
 	throttle = 0.
 	braking = false
+	direction_hold = 0.
 	handbrake = true
 	impact = 0.
 	cooldown = 0.
@@ -109,6 +113,10 @@ func _finish():
 	nose.rotation.x = (100-condition[5])*.002
 
 func _physics_process(dt: float):
+	# A tow or reload can move the wheel far away from its cached contact.
+	if refresh_contacts:
+		for ray in rays: ray.force_raycast_update()
+		refresh_contacts = false
 	var v := linear_velocity
 	var forward := -global_basis.z
 	var speed := v.dot(forward)
@@ -128,7 +136,15 @@ func _physics_process(dt: float):
 	# Keep braking until ground speed permits a direction change.
 	var switching := (command < -.02 and gear > 0) or (command > .02 and gear < 0)
 	var ground_speed_sq := v.x*v.x+v.z*v.z
-	braking = command*speed < -.45 or (switching and ground_speed_sq > .8*.8)
+	# A held pedal should give the driver a brief stop before backing up.
+	# Releasing and pressing again at rest selects the gear immediately.
+	if !switching:
+		direction_hold = 0.
+	elif ground_speed_sq > .22*.22:
+		direction_hold = .18
+	else:
+		direction_hold = maxf(0.,direction_hold-dt)
+	braking = command*speed < -.45 or direction_hold>0.
 	if !braking and absf(command)>.02:
 		if command<0: gear = -1
 		elif gear<0: gear = 1
@@ -148,11 +164,15 @@ func _physics_process(dt: float):
 	torque *= (1+.26*mods[0])*(.45+.0055*condition[0])*(.7+.003*condition[1])
 	var drive := torque*power*ratio*.89*signf(gear)
 	if shift>0 or rpm>=7100 or (gear<0 and speed < -12): drive = 0.
-	var lock := .59/(1.+absf(speed)*(.064 if assists else .024))
+	# Blend out the faster parking rack by ground speed so crossing zero
+	# longitudinal speed during a slide cannot enable the parking response.
+	var ground_speed := sqrt(ground_speed_sq)
+	var parking := 1.-smoothstep(3.,7.,ground_speed)
+	var lock := .59/(1.+(1.-parking)*absf(speed)*(.064 if assists else .024))
 	var target := lock*steer
-	if assists and speed>4:
-		target += clampf(atan2(lateral,speed)*.36,-.18,.18)
-	angle = move_toward(angle,target,dt*2.7)
+	if assists and speed>3.:
+		target += smoothstep(3.,5.,speed)*clampf(atan2(lateral,speed)*.36,-.18,.18)
+	angle = move_toward(angle,target,dt*(2.7+parking*1.6))
 	skid = 0.
 	for i in 4:
 		_contact(i,drive,speed,dt)
@@ -208,6 +228,13 @@ func _contact(i: int, drive: float, speed: float, dt: float):
 	var inertia_w := mass*.00145
 	var omega: float = spin[i]+dt*(t+diff)/inertia_w
 	var brake: float = (mass*(1.9 if front else 1.29)*absf(throttle)*(.4+.006*condition[4])*(1.+mods[3]*.28)) if braking else 0.
+	if assists and braking and !handbrake:
+		# Approximate ABS by modulating brake torque at each contact. Leave
+		# lateral capacity for steering and restoring rear slip during a spin.
+		var turn_demand := maxf(absf(steer),smoothstep(.15,.55,absf(w)/maxf(1.,absf(u))))
+		# Include torque needed to slow the wheel itself at the estimated deceleration.
+		var limit := (peak*r+mu*9.81*inertia_w/r)*lerpf(.985,.68,turn_demand)
+		brake = lerpf(brake,minf(brake,limit),smoothstep(1.,3.,absf(u)))
 	if handbrake:
 		brake += mass*(7. if !front else (3. if absf(speed)<.8 else 0.))
 	omega = move_toward(omega,0.,brake*dt/inertia_w)

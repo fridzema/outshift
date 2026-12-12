@@ -4,8 +4,8 @@ var stick=Vector2.ZERO
 var origin=Vector2.ZERO
 var owner=-1
 var holds={}
-const KEYS={"use":KEY_E,"pack":KEY_I,"shop":KEY_G,"race":KEY_R,"pause":KEY_ESCAPE,"save":KEY_F5,"load":KEY_F9,"debug":KEY_F3,"tow":KEY_T}
-const PAD={"use":JOY_BUTTON_A,"pack":JOY_BUTTON_Y,"shop":JOY_BUTTON_X,"race":JOY_BUTTON_DPAD_UP,"pause":JOY_BUTTON_START,"tow":JOY_BUTTON_BACK}
+const KEYS={"map":KEY_M,"use":KEY_E,"pack":KEY_I,"shop":KEY_G,"race":KEY_R,"pause":KEY_ESCAPE,"save":KEY_F5,"load":KEY_F9,"debug":KEY_F3,"tow":KEY_T}
+const PAD={"map":JOY_BUTTON_DPAD_RIGHT,"use":JOY_BUTTON_A,"pack":JOY_BUTTON_Y,"shop":JOY_BUTTON_X,"race":JOY_BUTTON_DPAD_UP,"pause":JOY_BUTTON_START,"tow":JOY_BUTTON_BACK}
 func event(e):
 	if e is InputEventKey and e.pressed and not e.echo:return KEYS.find_key(e.keycode)
 	if e is InputEventJoypadButton and e.pressed:return PAD.find_key(e.button_index)

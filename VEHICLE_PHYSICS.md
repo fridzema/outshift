@@ -20,7 +20,7 @@ Mods in order add 26% torque, 16% grip, 32% spring rate, 28% service brake torqu
 
 Run `./run.sh --headless --fixed-fps 100 --script drive_test.gd`. The bench checks ride height, acceleration, shifts, cornering, handbrake slides, distinct rear-drive response, deceleration and wall damage. See artifacts/drive.log. In the Apple M5 Pro headless run, after four seconds at full throttle the cars reached 15.6, 17.5 and 18.2 m/s respectively. Following the same steering and handbrake inputs at frame 700 the slip angles were 21°, 49° and 26°. A separate Vela hit a wall with a 15.95 m/s velocity change, leaving 61.7% body condition. Run `./run.sh --fixed-fps 30 --script showroom.gd` on a graphical desktop to regenerate artifacts/lineup.png.
 
-This is a simcade model. Single-point suspension can miss abrupt edges, ground velocity is assumed zero, and the clutch and tire relaxation are approximations. A direction change requires ground speed below 0.8 m/s. Holding brake through a spin now continues braking even when longitudinal speed crosses zero. The wall test does not validate all collision geometries. More work is needed on recovery after spins, rotating tire inertia under loss of contact, low-speed steering feel and on-device control tuning.
+This is a simcade model. Single-point suspension can miss abrupt edges, ground velocity is assumed zero, and the clutch and tire relaxation are approximations. An automatic direction change from motion requires ground speed at or below 0.22 m/s for 180 ms. Releasing the pedal and requesting the opposite direction at rest selects it immediately. During a spin the selector watches total ground speed, including sideways velocity. The wall test does not validate all collision geometries. Rotating tire inertia under loss of contact, uneven roads and on-device input tuning still need work.
 
 ## Road and yard contact
 
@@ -35,3 +35,24 @@ The district floor carries the `pavement` group. Each wheel samples `surface.gd`
 Loose ground deposits dirt faster, especially in rain. Each loaded rear wheel throws dust above 2.83 m/s on dry aggregate. The particle budget is 18 particles per rear wheel. Grip values are design estimates. They do not model changing soil depth or standing water.
 
 Run `./run.sh --headless --fixed-fps 100 --script surface_test.gd` for boundary, crossing, split-contact, acceleration, dirt and emitter checks. In a Linux headless run, three identical Velas after 2.2 seconds of full throttle reached 10.85 m/s on dry asphalt, 7.56 m/s on dry gravel and 5.79 m/s in wet soil.
+
+## Service braking and manoeuvring
+
+With assists enabled, service brake torque at each wheel is limited by its instantaneous road grip, normal load, radius and estimated torque to decelerate its own rotating mass. Steering demand or lateral slip reduces that ceiling to reserve grip for cornering. The limiter fades out between 3 and 1 m/s wheel-path speed. This approximates ABS with knowledge of the simulated contact forces. It does not simulate hydraulic pressure cycles. Disabling assists permits full lockup. Handbrake initiation bypasses modulation.
+
+The rack reaches full 0.59 rad lock at up to 3 m/s, then blends back to the driving curve by 7 m/s. Its parking sweep rate is 4.3 rad/s, versus 2.7 rad/s in motion. Countersteer assistance fades in between 3 and 5 m/s forward speed. A spin cannot trigger parking-rate steering while ground speed is high.
+
+Run `./run.sh --headless --fixed-fps 100 --script handling_test.gd` for the wet Kestrel bench. Rolling starts set chassis and wheel velocities together after suspension settling. Values below are Linux Godot 4.7.2 measurements with assists enabled.
+
+| Test | Before | Revised |
+|---|---:|---:|
+| Straight stop from 20 m/s to under 0.22 m/s | 20.90 m | 21.31 m |
+| Rear wheel lock during braking above 5 m/s | 150 ticks | 0 ticks |
+| Lateral displacement after 1 s at 65% steer and full brake from 20 m/s | 0.26 m | 1.63 m |
+| Reverse selection relative to stop threshold | 50 ms early | 180 ms later |
+| Forward yaw after 1 s at full lock from 3 m/s | 25.7° | 29.5° |
+| Reverse yaw magnitude in the same test | 26.2° | 30.4° |
+
+The revised calibration trades 0.41 m of straight stopping distance for steering authority. Lock is measured when the left rear tread speed falls below 45% of chassis speed. An unassisted control retained 150 lock ticks. A separate spin fixture starts at 10 m/s sideways, 3 m/s forward and 1.3 rad/s yaw. With the brake held, it reached the stop threshold in 1.21 s before engaging reverse. These measurements cover one chassis and level pavement. They do not establish stopping distances across all surfaces, loads or upgrades.
+
+After parking, loading or towing, all four suspension rays refresh before the next tire force calculation. Cached ground contacts from a previous location could apply a large roll moment to the new pose. The sequential delivery test checks that the car remains upright after each return tow.
