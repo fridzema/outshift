@@ -2,7 +2,9 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 for f in *.mjs public/*.js; do node --check "$f"; done
+npm run build
 node test.mjs
+node living.mjs
 export PGOPTIONS="-c search_path=browser_$(openssl rand -hex 8)"
 node --input-type=module <<'JS'
 import pg from 'pg'
@@ -32,3 +34,4 @@ fi
 
 cd backend
 NETWORK_VERIFY=1 node browser.mjs
+node ui/smoke.mjs

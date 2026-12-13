@@ -45,5 +45,5 @@ jobs:
           name: greyhaven-evidence
           path: |
             build/check/
-            artifacts/mission4/*.jpg
+            artifacts/mission5/*.jpg
           retention-days: 7

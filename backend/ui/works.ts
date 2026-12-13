@@ -1,0 +1,74 @@
+import {createApp,h,ref} from 'vue'
+
+interface Asset {id:string; kind:string; model:string; hp:number; km:number; listed:boolean; vehicle:string|null}
+interface Snapshot {
+  id:string; name:string; assets:Asset[]; materials:number
+  jobs:{id:string;status:string;ready_at:string}[]
+  orders:{id:string;status:string;owner:string;contractor:string|null}[]
+  crews:{id:string;name:string;founder:string;members:string[];score:number}[]
+  shows:{id:string;name:string;model:string;km:number;hp:number}[]
+}
+const id=(s:string)=>s.slice(0,8).toUpperCase()
+const link=(text:string,route:string)=>h('a',{class:'link',href:'#'+route},text)
+const bar=(text:string)=>h('div',{class:'bar'},h('h2',text))
+const caption=(text:string)=>h('small',text)
+const action=(text:string,op:string,fields={},primary=false)=>h('button',{'data-action':JSON.stringify({op,...fields}),class:primary?'primary':''},text)
+const photo=(model:string)=>['vela','atlas','kestrel'].includes(model)?h('img',{src:'/'+model+'.webp',alt:model}):null
+export function mountWorkshop(target:Element,s:Snapshot) {
+  const title=ref('')
+  const cars=s.assets.filter(a=>a.kind==='vehicle'&&!a.listed)
+  const member=s.crews.find(c=>c.members.includes(s.name))
+  const running=s.jobs.filter(j=>j.status!=='collected')
+  const app=createApp({
+    setup:()=>()=>[
+      h('section',{class:'hero forge'},h('div',[
+        h('div',{class:'eyebrow'},'Greyhaven   /   Fabrication & salvage'),
+        h('h1','Motor Works'),
+        h('p',s.materials+' alloy in stock   ·   '+running.length+' active batches   ·   '+s.orders.filter(o=>o.status==='open').length+' open orders'),
+        h('div',{class:'actions'},[link('Source materials →','inventory'),link('Trade parts →','market')])
+      ])),
+      bar('Workshop floor'),
+      h('section',{class:'grid'},[
+        h('article',[caption('01   /   Mill'),h('h2','Rally 6 gearbox'),
+          h('p','3 alloy + $5   ·   3 seconds. Keep the mill running while you work elsewhere.'),
+          running.length?running.map(j=>h('div',{class:'row'},[caption('Ready at '+new Date(j.ready_at).toLocaleTimeString()),action('Collect','collect',{job:j.id},true)])):
+          action('Start milling','manufacture',{},true)]),
+        h('article',[caption('02   /   Recovery yard'),h('h2','Kestrel R320'),
+          h('p','Take home a non-running project. Fit a Rally 6 in Inventory, then restore the car here.'),
+          action('Buy project · $350','project')]),
+        h('article',[caption('03   /   Procurement'),h('h2','Commission alloy'),
+          h('p','Reserve $35 for another driver to supply two alloy. Cancel before acceptance for a refund.'),
+          action('Reserve $35','commission')])
+      ]),
+      bar('Supply board'),
+      h('section',{class:'grid'},s.orders.length?s.orders.map(o=>h('article',[
+        caption(id(o.id)+'  /  '+o.status),h('h2','2 alloy   ·   $35'),
+        h('p',o.owner===s.id?'Your commission':o.contractor===s.id?'Assigned to you':'Driver commission'),
+        h('div',{class:'actions'},[
+          o.status==='open'&&o.owner!==s.id?action('Accept','accept',{order:o.id},true):null,
+          o.status==='accepted'&&o.contractor===s.id?action('Deliver','deliver',{order:o.id},true):null,
+          ['accepted','open'].includes(o.status)&&(o.owner===s.id||o.contractor===s.id)?action(o.owner===s.id?'Cancel order':'Release','cancelOrder',{order:o.id}):null
+        ])
+      ])):[h('p','Post the first order to recruit a supplier.')]),
+      bar('Your bays'),
+      h('section',{class:'grid'},cars.map(c=>h('article',[photo(c.model),caption(c.model+' / '+id(c.id)),
+        h('p',c.km+' km · '+c.hp+'% condition'),
+        h('div',{class:'actions'},[
+          c.model==='kestrel'&&c.hp===36?action('Restore · $120','restore',{vehicle:c.id},true):null,
+          s.shows.some(v=>v.id===c.id)?action('Hide display','hide'):action('Show publicly','showcase',{vehicle:c.id}),link('Fit parts →','inventory')
+        ])]))),
+      bar('Crews'),h('p','Collect batches and fulfill deliveries to improve your crew score.'),
+      h('section',{class:'grid'},[
+        !member?h('article',[caption('Start a crew'),h('p','Choose a public name.'),
+          h('input',{placeholder:'Crew name','aria-label':'Crew name',maxlength:23,value:title.value,onInput:(e:Event)=>title.value=(e.target as HTMLInputElement).value}),
+          action('Found crew','found',{name:title.value.trim()})]):null,
+        ...s.crews.map(c=>h('article',[caption('Score / '+c.score),h('h2',c.name),h('p',c.members.join(' · ')),
+          !member?action('Join crew','join',{crew:c.id}):member.id===c.id?(c.founder===s.id?caption('Founder'):action('Leave crew','leave')):null]))
+      ]),
+      bar('Public paddock'),
+      h('section',{class:'grid'},s.shows.length?s.shows.map(v=>h('article',[photo(v.model),caption(v.model+' / '+id(v.id)),h('h2',v.name),h('p',v.km+' km · '+v.hp+'% condition')])):[h('p','Select a car from your bays to display it here.')])
+    ]
+  })
+  app.mount(target)
+  return ()=>app.unmount()
+}

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 const a={name:'Seller_'+randomUUID().slice(0,8),password:randomUUID()}
 const b={name:process.env.NETWORK_NAME,password:process.env.NETWORK_PASSWORD}
 assert(b.name && b.password,'Supply fresh NETWORK_NAME and NETWORK_PASSWORD in an isolated test environment')
-const output='../artifacts/mission4'
+const output="../artifacts/mission5"
 await mkdir(output,{recursive:true})
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM || '/usr/bin/chromium'})
 try{
@@ -93,6 +93,13 @@ try{
     const sale=offered.listings.find(l=>l.seller===a.name && l.kind==='material')
     await writeFile(process.env.NETWORK_FIXTURE,JSON.stringify({part:part.id,vin:fitted.assets.find(x=>x.id===part.id).vehicle,listing:sale.id}))
   }
+  await visit('works')
+  page.on('dialog',dialog=>dialog.accept())
+  const posted=await send(button('Reserve $35'))
+  assert.equal(posted.orders[0].status,'open')
+  const refund=await send(button('Cancel order'))
+  assert.equal(refund.balance,posted.balance+3500)
+  await capture('commission')
   assert.deepEqual(errors,[])
   console.log('PASS browser craft, listing, purchase, installation, seller notification and settlement')
 }finally{

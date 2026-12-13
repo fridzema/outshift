@@ -96,3 +96,11 @@ nav a:hover:not([aria-current]) { border-color:transparent; color:var(--ink) }
 .row small { display:block; font-size:.68rem; letter-spacing:.04em }
 .row > div { min-width:0 }
 .row + .link { display:inline-block; margin-top:.8rem }
+.hero.forge { background-image: linear-gradient(90deg,#080d12fa,#080d12c0 48%,#110f0b20),url(/interior.webp); background-size:cover; background-position:center }
+#works input { margin:.25rem .4rem .5rem 0 }
+#works .hero .link { padding:.65rem; background:#0b141add }
+#works article { border-top:2px solid #495862 }
+#works article:focus-within { border-top-color:var(--lime) }
+#works .grid { margin-bottom:2rem }
+#works .hero p { color:white }
+nav a { white-space:nowrap }

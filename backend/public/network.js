@@ -1,8 +1,17 @@
+import {mountWorkshop} from './works.js'
+let unmount
+const slot=()=> 'network.pending.'+state.id
+function remember(data) {
+  if(data) localStorage.setItem(slot(),JSON.stringify(data))
+  else localStorage.removeItem(slot())
+  pending=data
+}
+
 const main = document.querySelector('main')
 const nav = document.querySelector('nav')
 const account = document.querySelector('#account')
 const toast = document.querySelector('#toast')
-const routes = {home:'Headquarters',garage:'Garage',market:'Marketplace',inventory:'Inventory',jobs:'Activities',finance:'Finances',community:'Community'}
+const routes = {home:'Headquarters',works:'Workshop',garage:'Garage',market:'Marketplace',inventory:'Inventory',jobs:'Activities',finance:'Finances',community:'Community'}
 const catalog = {
   vela:['Vela Compact',50000], kestrel:['Kestrel R320',80000], atlas:['Atlas Utility',70000],
   factory:['Factory long block',12000], rs:['R320 RS',22000], stock6:['Factory 6',8000],
@@ -73,12 +82,12 @@ function home() {
   return `<section class="hero"><div>
     <div class="eyebrow">Port 07 &nbsp; / &nbsp; Driver headquarters</div>
     <h1>${esc(state.name)}</h1>
-    <p>Greyhaven needs sport tires. Supply a set to earn $50 and 10 XP, or sell to another driver.</p>
-    <div class="actions"><a class="button primary" href="#jobs">View contract →</a><a class="button" href="#garage">My garage</a></div>
+    <p>${state.orders?.filter(o=>o.status==='open').length||0} open supply orders · ${state.jobs?.filter(j=>j.status==='ready').length||0} batches ready. Build gearboxes, take commissions and rescue a Kestrel.</p>
+    <div class="actions"><a class="button primary" href="#works">Enter workshop →</a><a class="button" href="#garage">My garage</a></div>
     </div></section>${metrics()}
     <section class="grid">
     <article><h2>Notifications</h2>${state.notifications.map(n=>`<p>${esc(n)}</p>`).join('') || empty('Your sales notices will appear here.')}</article>
-    <article><h2>Recent transfers</h2>${ledger(3)}<a class="link" href="#finance">All transfers →</a></article>
+    <article><h2>Recent transfers</h2>${ledger(3)}<a class="link" href="#finance">Statement →</a></article>
     <article><h2>On the exchange</h2>
     <p>${state.listings.length} live listings · ${state.materials} alloy in your stores</p>
     <div class="actions"><a class="button" href="#market">Browse</a><a class="button" href="#inventory">Craft parts</a></div></article>
@@ -145,7 +154,7 @@ function ledgerForJobs() {
   return state.ledger.filter(t=>/contract/i.test(t.memo)).map(t=>`<p>${description(t.memo)} · ${cash(t.amount)}</p>`).join('') || empty('No recent deliveries.')
 }
 function finance() {
-  return title('Account statement','Finances')+metrics()+'<section><article><h2>Wallet ledger</h2>'+ledger()+'</article></section>'
+  return title('Account statement','Finances')+metrics()+'<section><article><h2>Latest 100 transfers</h2>'+ledger()+'</article></section>'
 }
 function community() {
   return title('Public collections','Drivers')+`<div class="grid">${state.players.map(p=>`<article>${image(p.cars[0])}
@@ -154,6 +163,8 @@ function community() {
 }
 
 function draw() {
+  unmount?.()
+  unmount=null
   if(!state) return auth()
   const key=route()
   nav.hidden=false
@@ -161,7 +172,8 @@ function draw() {
   account.innerHTML=`<strong>${esc(state.name)} · ${cash(state.balance)}</strong>
     <button data-refresh>Refresh</button><button data-logout>Log out</button>`
   main.innerHTML=pending?'<h2>Transfer status unknown</h2><p>Retry the same request safely, or refresh to review your account.</p><button data-retry>Retry</button>':
-    ({home,garage,inventory,market,jobs,finance,community})[key]()
+    ({home,garage,inventory,market,jobs,finance,community,works:()=>'<div id="works"></div>'})[key]()
+  if(!pending && key==='works') unmount=mountWorkshop(document.querySelector('#works'),state)
 }
 let busy=false
 async function request(path,data) {
@@ -171,10 +183,20 @@ async function request(path,data) {
   const initial=path==='state' && !state
   const controller=new AbortController()
   const timeout=setTimeout(()=>controller.abort(),10000)
+  let reconcile=false
   try {
+    if(path==='action'){
+      const unresolved=JSON.parse(localStorage.getItem(slot())||'null')
+      if(unresolved && unresolved.key!==data.key){
+        pending=unresolved
+        draw()
+        return
+      }
+      remember(data)
+    }
     const res=await fetch('/api/v1/'+path,{
       method:data?'POST':'GET',signal:controller.signal,
-      headers:{'X-Outshift':'1','Content-Type':'application/json'},
+      headers:{...(state?{'X-Actor':state.id}:{}),'X-Outshift':'1','Content-Type':'application/json'},
       body:JSON.stringify(data)
     })
     const body=await res.json()
@@ -184,13 +206,14 @@ async function request(path,data) {
         auth()
         if(initial) return
       }
-      if(path==='action' && res.status<500){
-        pending=null
+      if(path==='action' && state){
+        if([400,409].includes(res.status)) remember(null)
         draw()
       }
       notify(body.error||'Please retry later',true)
       return
     }
+    if(path==='action') remember(null)
     pending=null
     if(path==='logout'){
       state=null
@@ -198,23 +221,36 @@ async function request(path,data) {
       category='all'
       search=''
       location.hash='home'
-    } else state=body
+    } else {
+      state=body
+      pending=JSON.parse(localStorage.getItem(slot())||'null')
+      if(pending){
+        const result=await fetch('/api/v1/receipt?key='+encodeURIComponent(pending.key),{signal:controller.signal})
+        if(result.ok && (await result.json()).status==='committed') {
+          remember(null)
+          reconcile=true
+          return
+        }
+      }
+    }
     toast.hidden=true
     draw()
   } catch {
     if(path==='action') {
       pending=data
       draw()
-    } else if(!state && path==='state') main.innerHTML='<button data-refresh>Reconnect</button>'
+    } else if(state) draw()
+    else if(!state && path==='state') main.innerHTML='<button data-refresh>Reconnect</button>'
     notify('Connection interrupted. Check your account and retry.',true)
   } finally {
     clearTimeout(timeout)
     document.body.classList.remove('busy')
     busy=false
+    if(reconcile)request('state')
   }
 }
 function mutate(args){
-  if(!pending) request('action',{...args,key:crypto.randomUUID()})
+  if(!pending && !busy) request('action',{...args,key:crypto.randomUUID()})
 }
 document.addEventListener('click',e=>{
   const button=e.target.closest('button')
@@ -224,7 +260,11 @@ document.addEventListener('click',e=>{
   if('retry' in d && pending) request('action',pending)
   if('refresh' in d) request('state')
   if('logout' in d) request('logout',{})
-  if(d.action) mutate(JSON.parse(d.action))
+  if(d.action) {
+    const cmd=JSON.parse(d.action)
+    if(['restore','project','commission','deliver'].includes(cmd.op)&&!confirm(button.textContent+'?'))return
+    mutate(cmd)
+  }
 })
 document.addEventListener('submit',e=>{
   e.preventDefault()
