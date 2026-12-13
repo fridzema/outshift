@@ -13,3 +13,7 @@
 * Map routing uses authored road centerlines and driveways. It cannot anticipate moving traffic, displaced objects or temporary obstructions. Away from the road network, the suggested connection to the nearest street may cross scenery. Manual map destinations reset on load. The chart previews fixed stops only.
 * Pedestrians sidestep approaching cars and use a separate collision layer. Cars can pass through them if avoidance fails. The player on foot still collides with them. Traffic may queue at busy junctions.
 * This revision has only been exercised on Linux. Earlier Apple export results apply to older code.
+
+## Mission IV
+
+Network is a local alpha. Full snapshots grow with history and population. No account recovery, identity verification, anti-farming controls, asynchronous jobs, crew management, public hosting or ranked driving. Online mileage and condition are static. Native supports sign-in, views, purchases and practice. Register, craft, sell and fit parts in the browser.

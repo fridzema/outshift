@@ -1,6 +1,10 @@
 # OUTSHIFT — Greyhaven District
 
-An offline automotive RPG with separate Career and Sandbox saves. After a macOS build, open `build/OUTSHIFT.app` to play. The app includes the runtime. Source builds use **Godot 4.7.2 standard**.
+An automotive RPG with separate Career and Sandbox saves. After a macOS build, open `build/OUTSHIFT.app` to play. The app includes the runtime. Source builds use **Godot 4.7.2 standard**.
+
+## Connected local alpha
+
+[Start OUTSHIFT Network](ONLINE_ARCHITECTURE.md) for shared player trading, crafting and online practice. Register in the browser, then use Online career in Godot. Offline saves cannot fund an online account. [Transaction rules](ECONOMY.md) · [Local security limits](SECURITY.md) · [Screenshots and test logs](artifacts/mission4/)
 
 ## Play
 

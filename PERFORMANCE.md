@@ -90,3 +90,7 @@ The 1280 × 720 software OpenGL check with Mesa llvmpipe under dummy X11 reporte
 ## District map and destination captures
 
 Godot 4.7.2, Linux x86_64, 1280 × 720, Mesa 25.0.7 llvmpipe OpenGL compatibility renderer, local dummy X display. Capture samples reported 637 draws for the paused map, 310 for the fuel approach, 239 at the pumps, 211 at Drift Crew and 183 at the arena. Reported throughput was 1–2 FPS during a parallel regression run. This host uses CPU rendering and a fixed-step capture script. Neither these frames nor the headless route time measures target-device throughput. V-Sync was unavailable. Raw output is in artifacts/navigation-render.log.
+
+## Mission IV
+
+The Linux graphical Network check used Mesa llvmpipe Compatibility and a fixed 13 FPS simulation argument for capture. This is not a measured frame rate. No sustained mobile or server throughput figures. Full state is returned after each command and polled every 20 seconds in practice. Profile long histories and lock contention before increasing population.

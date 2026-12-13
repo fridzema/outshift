@@ -31,3 +31,7 @@ Career starts with the Vela and $180. Salvage a Board and craft a first ECU with
 Buying the car, engine, service kit and wash totals $504. A clean healthy example is valued at $735. The one-time $231 margin rewards restoration. The other listings cost more than pristine trade-in value. A sale closes that listing. Ordinary stock sells at 55% of retail rounded down. Crafted items have an additional cap of 90% of input cost. Crafted parts still save money on installation or earn dispatch rewards. Salvaged stock can always offset costs.
 
 The unsellable Vela is the fallback. On foot at Motor Works, recall it from Phone. A failed starter powertrain can receive a 12% emergency restart. It creates no cash, parts or experience. The player still pays for proper repairs. No timed locks enforce session length. Human testing is needed to evaluate the 30–60 minute pacing goal.
+
+## Mission IV
+
+A maker can forge a short gearbox for $40 and list it while offline. A second driver can fit it and drive their Vela with a 1.18 gearing multiplier. Practice ends on returning to Network. No cash, wear, race records or XP cross from local play. Port dispatch buys up to three sport sets per driver.

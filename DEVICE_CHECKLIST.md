@@ -13,3 +13,7 @@ Use a Mac with Xcode selected, matching 4.7.2 templates and authorized signing w
 * Use test-only slots. Confirm no writes while inspecting the title, switching settings or backing out of replacement. Import a legacy copy and confirm the source stays byte-identical. Verify Continue after a swipe-away, low-memory termination and controller disconnect.
 * Compare the same two laps in the Vela and restored Kestrel. Check steering gain, deadzone, Harbor Run cues, roof cutaway, touch reach in Phone, alert interruptions, five workshop stations and 12% emergency restart. Capture audio output as well as the frame trace.
 * Measure park and wake hitches, JSON flush cost, animated player, workshop wet surfaces and rotor LOD. Capture at least one transition from an empty street into Motor Works. Record 1% lows, peak resident memory, drawable waits and thermal trend. No new Apple build or device run was possible on the Mission III Linux host.
+
+## Mission IV
+
+On a provisioned build use an authorized TLS test service. Check expiration, backgrounding during purchase, stale vehicle sale from another session, app restart and retry across Wi-Fi changes. Verify practice leaves offline slots untouched. Repeat on both landscape orientations. Pending on Apple hardware.

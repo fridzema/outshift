@@ -25,3 +25,7 @@ The identity of a powertrain unit is its chassis ID plus local serial. tags maps
 Gameplay routes mutations through main.gd and the session coordinator. Buying or selling cars, installing parts, servicing and activity settlement request immediate snapshots. Inventory, travel, entry, towing and salvage set a dirty flag with a 1.5 s quiet interval and a 20 s checkpoint ceiling. The timer runs on game process delta. Mobile pause and orderly close flush dirty sessions. File writes are synchronous and retried after failure. Session activation assigns a mode before accepting writes. Real save paths are disabled in scripted trees and benchmarks.
 
 The phone in src/phone.gd presents real collection state and links to navigation, dispatch and market. src/gameplay/roadside.gd validates ownership, player location, seating, race state and free space before recall. district/workshop.gd creates the open car bay and stations. The animated player uses a skinned mesh and procedural bone poses in src/character/mechanic.gd.
+
+## Mission IV
+
+See ONLINE_ARCHITECTURE.md for the same-origin Network service. src/network.gd owns volatile online state and observes server snapshots. Offline chassis indices are presentation targets only. PostgreSQL owns all online UUIDs.

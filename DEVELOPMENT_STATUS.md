@@ -82,3 +82,7 @@ Added Phone, safe recalls and the starter restart, plus a cross-VIN compatibilit
 
 ## Mission III delivery
 Gameplay commits 4429e89 and 2012543 remain local. The clean exported pack also passed graphical inspection. The complete rendered route took 243.65 wall seconds on llvmpipe with 849 measured intervals. The matched screenshot suite and vehicle inspection evidence are under artifacts/mission3. See TEST_REPORT.md, PERFORMANCE.md, ROADMAP.md and DEVICE_CHECKLIST.md. No Apple export or on-device readiness claim. Next autonomous Linux task is file-failure injection for schema 3 at each backup and primary rename, retaining known-good slots and testing crash replay of a sale.
+
+## Mission IV • connected local slice
+
+Started at e60e28c. Added fault injection, a Node 24 and PostgreSQL Network service with transactional UUID assets, responsive browser HQ, Godot online practice and two-way purchase verification. The local milestone covers the core two-driver flow. See ONLINE_ARCHITECTURE.md for startup, TEST_REPORT.md for evidence and SECURITY.md for trust limits. Run ./tools/check.sh and ./backend/check.sh separately. The API and database require explicit startup. No remote deployment or push. Next implement a revisioned ledger cursor, then test sale invalidation and dropped responses with concurrent live browser and native sessions. Hosted CI, macOS export, iOS and device measurements still pending.

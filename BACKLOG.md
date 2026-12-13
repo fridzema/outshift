@@ -14,3 +14,13 @@
 |1|Assess first hour|Human drivers|Measure steering corrections, recovery and restoration pacing|Open|
 |2|Cross-car compatible parts|VIN and serial registry|One owner per unit through swap, save and sale|Open|
 |2|Interior and pedestrian refinement|Device profile|Author cabins, transitions and rigged NPC variants within measured budget|Open|
+
+## Mission IV
+1. P0 baseline and private PostgreSQL deployment. Verify offline suite and pack before integration.
+2. P0 authority and escrow. Require duplicate, concurrency and reconciliation checks against PostgreSQL.
+3. P1 browser and native sessions. Verify shared purchase, install and practice by UUID.
+4. P1 recovery and delivery. Require interrupted save tests, clean CI commands and visual evidence.
+
+## Mission IV
+
+Local P0 and P1 checks completed. Hosted CI and device tests pending. Next P0 add a bounded ledger cursor and revision field. Require two active sessions to reconcile a lost purchase response across pages and invalidate a listed practice vehicle. Depends on contract versioning and the isolated PostgreSQL harness.

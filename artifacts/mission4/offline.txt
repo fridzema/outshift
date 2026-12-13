@@ -1,0 +1,26 @@
+PASS
+District parking test passed. 43 occlusion volumes, 42 NPCs, 167 lights
+FLOW PASS
+MULTITOUCH PASS
+IMPACT PASS
+RECOVERY PASS
+DRIFT PASS
+RACE PASS 570
+ACCEPTANCE PASS
+PASS surface
+DELIVERY PASS
+PASS handling
+SPLITS PASS
+NAVIGATION PASS
+PROP RESET PASS | 128 props, 8 kinds, 2 resets
+SAVE PASS
+COMPONENT PASS
+CHASSIS PASS
+PARKED PASS
+DYNAMICS PASS
+WORKSHOP PASS | walked to inspection and rear bench, opened five stations using E, Atlas crossed threshold without damage
+OWNERSHIP PASS | two Kestrels, rack transfer, sale, interrupted write, debounce and lifecycle
+ECONOMY PASS | starter lap $430  running project $415  clean restoration $504
+ROADSIDE PASS | phone, recall, emergency restart, checkpoint and drive
+FAULT PASS | 8 storage failures, known-good snapshots retained, sale replay settled once
+CAREER PASS   /   143120.697634884 km   $151   writes 20

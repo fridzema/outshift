@@ -133,3 +133,11 @@ On Linux with Godot 4.7.2, ./verify.sh completed 14 headless regressions success
 | input.log | Synthetic touch opened the map from the minimap. D-pad right opened it from play and preserved navigation in the pause menu. |
 
 Inspected the rendered district map and both destinations in artifacts/district.png, approach.png, fuel.png, crew.png and arena.png. The capture script stages stationary vehicle poses. The independent navigation test drives the routes. No physical Apple device or live controller was used.
+
+## Mission IV • Linux local
+
+At e60e28c the clean archive passed ./tools/check.sh including the 25 existing scripts and pack smoke. The final run exited 0 with Godot 4.7.2, 67 script checks, 26 regressions and headless pack smoke. No backend paths appeared in the pack log. See artifacts/mission4/offline.txt. The new fault test exercises eight injected storage failures and sale replay, without filling a real disk.
+
+./backend/check.sh passed headlessly and with CAPTURE_DIR under Xorg on Linux x86_64, Node 24, real local PostgreSQL 18 and Chromium. See artifacts/mission4/headless.txt and check.txt. The three-account API fixture tested simultaneous HTTP buyers, scoped authorization, reservation, failure rollback, identical retry after API process restart, transferred vehicle bundle, capped contract and ledger reconciliation. PostgreSQL stayed running.
+
+The separate browser fixture used two accounts in sequence. Three alloy purchases, a craft and a $99 sale left the seller $1,059 and the buyer $901. The original component UUID was installed on the same Vela UUID in both clients. Native practice moved 8.63 m in the graphical capture and preserved the wallet and setup. A disposable offline save with altered cash did not alter the online balance. A subsequent $5 native alloy purchase appeared on browser login at $896. A first isolation fixture incorrectly opened Sandbox, activating its save guard. The corrected test reads the private fixture from the title context. Reviewed network.jpg, garage-phone.jpg, market.jpg, network-fleet.png and network-practice.png in artifacts/mission4. The phone image uses a 390 by 844 browser viewport. No hosted CI or Apple execution in this run.

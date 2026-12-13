@@ -17,3 +17,7 @@ Kestrel R320 is an original Blender 4.3.2 mesh with procedural materials. The ed
 ## Mission III
 
 All three cars now use original geometry, materials and Blender sources. See assets/manifest.json for provenance and tools/kestrel/README.md for reproduction. Blender 4.3.2 and its bundled glTF exporter are authoring dependencies. Generated mesh LODs are imported by Godot. The player mesh, bone rig, animations, workshop surfaces, trees, projected wet reflection and glazing shader are original project code. No new external art, recordings, runtime libraries or redistribution terms. The artist inspection rig uses the game meshes against a plain environment. District captures are actual game views.
+
+## Mission IV
+
+Network WebP previews are resized from OUTSHIFT Mission III studio and district captures. No new external artwork. npm package versions and registry integrity hashes are recorded in backend/package-lock.json. Dependencies and database binaries are not included in the Godot pack.

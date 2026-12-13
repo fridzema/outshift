@@ -5,3 +5,7 @@
 3. **Driving and ownership.** Run a 30–60 minute career session with human drivers on touch and controller. Measure recovery, drift consistency, tutorial clarity, gear choices and repair spending. Add remapping, independent assist controls and a time-attack comparison for builds.
 4. **Vehicle depth.** Make components portable between compatible chassis, expand refurbishment limits, record component mileage, add cabin geometry and tailored LODs. Preserve VIN and serial references in migration tests.
 5. **District polish.** Animate door entry and station work, add pedestrian variants, profile cutaways and reduce wet pavement and foliage costs. Validate audio on real devices before changing synthesis.
+
+## Mission IV
+
+Next add paged, revisioned state and test simultaneous ownership changes under network loss. Then add verified maintenance history, opt-in collection visibility and limited crews. See MULTIPLAYER_ROADMAP.md.
