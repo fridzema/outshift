@@ -1,6 +1,6 @@
 # Greyhaven District
 
-The garage forecourt is the home base. Three loan-free cars let players learn the same streets with front, rear and split drive. Start with $320, basic tools and some supplies. Search wooden crates or break them with a car to reveal a single salvage drop. Follow the waterfront grid to find the salvage yard northwest, petrol canopy northeast and circular practice lot southeast.
+The garage forecourt is the home base. In Sandbox three loan-free cars let players learn the same streets with front, rear and split drive. Sandbox starts with $320, basic tools and some supplies. Search wooden crates or break them with a car to reveal a single salvage drop. Follow the waterfront grid to find the salvage yard northwest, petrol canopy northeast and circular practice lot southeast.
 
 The Harbor Run visits eight ordered gates on a roughly 720 m route. Finish for $250 and 100 driving XP. Practice short drifts anywhere. Angle, elapsed time and speed build points. A severe impact forfeits the chain. The workshop offers cash service or kits. Removing an upgrade returns the vehicle to stock without a refund. Recipes keep the first tool and consume the remaining ingredients. The service kit repairs all six systems. Detail removes dirt. An ECU substitutes for the engine upgrade fee.
 
@@ -20,6 +20,14 @@ The race HUD compares cumulative checkpoint times with the player's fastest comp
 
 ## Motor Works and tire ownership
 
-On foot the three marked stations open storage and crafting, service, and washing. The car closest to the station is selected first. Each model has its own tire rack. Buying a set stores the removed one with its remaining health. Refit for free and pay to service the mounted tires. Arden R1 is the stock set, S4 costs $85 for more grip and faster wear, and Kite D2 costs $70 for a more mobile rear axle. The original binary upgrades remain on other slots.
+On foot the three marked stations open storage and crafting, service, and washing. The car closest to the station is selected first. Each car has its own tire rack. Buying a set stores the removed one with its remaining health. Refit for free and pay to service the mounted tires. Arden R1 is the stock set, S4 costs $85 for more grip and faster wear, and Kite D2 costs $70 for a more mobile rear axle. Engines and gearsets have their own removable units. Other upgrades retain the original toggles.
 
 Service, Detail and ECU ingredients cost $47, $17 and $26 at retail with reusable tools. Finished items cost $64, $24 and $55. Washing without a kit costs $25. A service kit makes most sense after heavy damage. Individual repairs are often cheaper for small impacts.
+
+## Career and restoration
+
+Career starts with the Vela and $180. Salvage a Board and craft a first ECU without spending cash. The first Harbor Run brings the balance to $430 before any drift or delivery bonuses. The Breaker Yard coupe costs $270 and a replacement factory long block costs $145. A seized engine must be replaced before a full repair. After the first purchase and engine exchange, $15 remains. A paid delivery or a lap in the restored car funds tires, shorter gearing, repairs and a wash.
+
+Buying the car, engine, service kit and wash totals $504. A clean healthy example is valued at $735. The one-time $231 margin rewards restoration. The other listings cost more than pristine trade-in value. A sale closes that listing. Ordinary stock sells at 55% of retail rounded down. Crafted items have an additional cap of 90% of input cost. Crafted parts still save money on installation or earn dispatch rewards. Salvaged stock can always offset costs.
+
+The unsellable Vela is the fallback. On foot at Motor Works, recall it from Phone. A failed starter powertrain can receive a 12% emergency restart. It creates no cash, parts or experience. The player still pays for proper repairs. No timed locks enforce session length. Human testing is needed to evaluate the 30–60 minute pacing goal.

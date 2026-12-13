@@ -1,6 +1,7 @@
 # Next milestones
 
-1. Re-export on macOS and capture Metal traces on iPhone 13 Pro Max and an iPad. Run DEVICE_CHECKLIST.md. Prioritize drawable stalls, shader compilation, fill rate and frame pacing. Establish per-pass budgets before changing render scale or physics.
-2. Run human controller and touch sessions on Harbor Run and the skidpad. Record lap variance, steering corrections and visibility through a slide. Add repeatable mirrored split-grip, slalom and lateral-impact scenarios. Review high-speed camera and low obstructions.
-3. Build on the Kestrel pipeline with separate brake calipers, cabin glazing, unwrapped panels and authored wheel LODs. Improve the walking approach and lighting at Motor Works. Measure the impact of its extra draws.
-4. Separate race state and static chassis definitions. Make input bindings and deadzones editable and persistent. Extend the component rack to interchangeable gearing and model compatibility. Playtest repair prices and resource scarcity before adding vehicle purchases.
+1. **Hardware validation.** Build from the Mission III checkout on macOS and run DEVICE_CHECKLIST.md. Capture Metal System Trace for repeated wet street → workshop transitions. Check drawable wait duration, CPU and GPU overlap and synchronous checkpoint cost. Resolve missed frame budgets before expanding the district.
+2. **Session resilience.** Add fault injection around each file rename, a user-facing slot browser with timestamps and explicit backup choice, and measure async snapshot preparation against the current synchronous writer. Test slow storage, disk-full and forced termination.
+3. **Driving and ownership.** Run a 30–60 minute career session with human drivers on touch and controller. Measure recovery, drift consistency, tutorial clarity, gear choices and repair spending. Add remapping, independent assist controls and a time-attack comparison for builds.
+4. **Vehicle depth.** Make components portable between compatible chassis, expand refurbishment limits, record component mileage, add cabin geometry and tailored LODs. Preserve VIN and serial references in migration tests.
+5. **District polish.** Animate door entry and station work, add pedestrian variants, profile cutaways and reduce wet pavement and foliage costs. Validate audio on real devices before changing synthesis.

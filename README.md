@@ -1,10 +1,10 @@
 # OUTSHIFT — Greyhaven District
 
-A native offline driving sandbox for one player. After a macOS build, open `build/OUTSHIFT.app` to play. The app includes the runtime. Source builds use **Godot 4.7.2 standard**.
+An offline automotive RPG with separate Career and Sandbox saves. After a macOS build, open `build/OUTSHIFT.app` to play. The app includes the runtime. Source builds use **Godot 4.7.2 standard**.
 
 ## Play
 
-For a fresh checkout, put Godot 4.7.2 on PATH and run `./run.sh`. The launcher imports the title icon and Kestrel GLB automatically. Run from this directory on a graphical desktop. The launcher checks `.godot/runtime/Godot.app`, then `/Applications/Godot.app`, then `godot` on PATH.
+For a fresh checkout, put Godot 4.7.2 on PATH and run `./run.sh`. The launcher imports the title icon and three vehicle GLBs automatically. Run from this directory on a graphical desktop. The launcher checks `.godot/runtime/Godot.app`, then `/Applications/Godot.app`, then `godot` on PATH.
 
 ```sh
 ./run.sh
@@ -15,15 +15,28 @@ For a fresh checkout, put Godot 4.7.2 on PATH and run `./run.sh`. The launcher i
 
 You can also import project.godot and press F6 with main.tscn open. On Linux the wrapper directs saves to `.godot/local`. **Back that directory up before clearing the import cache.** On macOS Godot uses `~/Library/Application Support/Godot/app_userdata/OUTSHIFT/` even with the wrapper.
 
-Select Enter district for a fresh session or Load to resume. Collect the Board with E. At G, select Parts & craft, make the ECU using the meter, wire, board and bolt, resume and press G again to install the free engine upgrade. Press E near the central coupe. Drive through the gates after pressing R. The countdown lasts three seconds. The map highlights the remaining route and the upper-left display shows the turn at the next gate. Press R again to cancel. D on the map is the drift circle, east and slightly south. Slide above 25.2 km/h and straighten out for 1.5 s to bank at least 20 points. Drive back or press T to tow to an open garage bay. Towing ends the run and preserves damage. Stop and use G to repair and wash. Save explicitly.
+## Your first car
 
-![Motor Works in Greyhaven](artifacts/after/facade.png)
+Choose **New career** for a Vela and $180, or **Sandbox** for immediate access to the three models. On foot press E to collect the Board. Press G → Parts & craft → Make ECU. Resume, press G again and install the engine upgrade using that ECU. Resume and press E beside the Vela.
 
-## Workshop and resume
+Press R and follow eight gates to earn $250. T returns the current car to Motor Works and cancels an active race. For an alternative start, accept an order from Deliveries. Press P or choose Phone from Pause or Inventory to check progress and your collection. On a controller use D-pad left.
 
-Walk to the marked Inventory, Service or Wash stations and press **E**. **G** opens the workshop directly. Use Orbit for a quarter turn and Tire rack to compare grip, wear and your stored sets. **F3** adds live wheel telemetry while driving.
+![Motor Works](artifacts/mission3/after/facade.png)
 
-**Resume autosave** appears on the title screen when a checkpoint exists. It uses greyhaven-auto.json. Activity rewards, vehicle service, tire swaps, application pause and window close trigger checkpoints in regular graphical sessions. **F5** and **F9** still use greyhaven.json. Both slots can recover their previous valid snapshot. A new session can replace the automatic slot. Back up saves before switching builds. Version 1 upgrades on the next write and older builds cannot load version 2.
+## Restore a Kestrel
+
+1. Stop at Motor Works. Open G → Market and buy GH-320 for $270. Leave $145 for its seized engine.
+2. Select **Inspect** in the market. Fit the factory long block. The car is delivered to a free forecourt bay. Exit the Vela before entering the coupe.
+3. Drive through the open central door. Park between the posts and walk to the inspection pedestal. Use E near the workbench, tire rack, parts shelves or wash area. Try Rally 6 and compare acceleration. The previous transmission stays in the car’s parts rack.
+4. Keep the coupe or exit it and sell it at Motor Works. Sale includes its stored parts and is final. If a car was left elsewhere, return to Motor Works on foot and choose Phone → Tow to Motor Works.
+
+![Service floor](artifacts/mission3/after/interior.png)
+
+## Save and resume
+
+**Continue** opens the selected mode’s autosave. **Load game** lists automatic and manual slots. F5 saves manually and F9 prompts before loading. Starting over requires confirmation when that mode has an autosave. An older manual slot stays until the next manual save. Legacy greyhaven.json and greyhaven-auto.json import into Sandbox without changing the source files.
+
+Each mode uses outshift-{career,sandbox}-{auto,manual}.json in user data. The game validates the new file and retains the previous good snapshot as .bak. Video and input choices live in outshift-settings.cfg. Schema 3 reads versions 1 and 2. Back up saves before downgrading.
 
 ## Finding your way
 
@@ -56,15 +69,16 @@ Each delivery pays 40 driving XP and cash. Avoid hard impacts for an extra $30. 
 | Tow occupied vehicle | T | Back |
 | Rotate / zoom | Q and F / wheel | Right stick |
 | Menu | Esc | Start |
+| Phone | P | D-pad left |
 | Save / load | F5 / F9 | Pause menu |
 | Diagnostics | F3 | — |
 
-Touch defaults on mobile. Enable in the menu on desktop for inspection. Drag at lower left, use full deflection to sprint, and hold Gas, Brake / R or Handbrake while steering. Use the right edge buttons for actions and camera. Exit cars below 2 m/s. G works within 13 m of the forecourt. Use the labeled stations on foot with E. Scroll the pack to buy, sell, deposit or withdraw. New game requires confirmation and only replaces the manual slot on explicit save.
+Touch defaults on mobile. Enable in the menu on desktop for inspection. Drag at lower left, use full deflection to sprint, and hold Gas, Brake / R or Handbrake while steering. Use the right edge buttons for actions and camera. Exit cars below 2 m/s. G works near the forecourt and inside the workshop. Use the labeled stations on foot with E. Scroll the pack to buy, sell, deposit or withdraw. New game requires confirmation and only replaces the manual slot on explicit save.
 
 ## Reproduce
 
 * `./tools/check.sh` runs the local CI pipeline. Fresh import, script checks, regression logs and the smoke-tested pack are written under `build/check/`.
-* ./verify.sh runs eighteen regression scripts with fixed simulation time. Individual output is in artifacts.
+* ./verify.sh runs 25 regression scripts with fixed simulation time. Individual output is in artifacts.
 * ./pack.sh imports, exports bytecode and smoke launches the pack. A standalone Linux executable would require matching export templates and `./run.sh --headless --export-debug Linux build/OUTSHIFT.x86_64` after creating build/. No binary templates were installed.
 * `./run.sh --audio-driver Dummy --fixed-fps 30 --script navigation_capture_test.gd` captures the map, directions, fuel station and drift area on a graphical desktop.
 * ./run.sh --audio-driver Dummy -- capture renders six screenshots in artifacts and exits. Run from source with a display. The capture script changes scenes and vehicles for inspection without saving.

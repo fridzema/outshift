@@ -68,3 +68,13 @@ F3 when driving shows acceleration magnitude, yaw speed, steering, RPM and gear.
 The first right-side wet asphalt / left-side gravel test produced 54.17° peak yaw without steering. The assisted brake limiter now uses the opposite tire's prior coefficient plus 0.045 as a cap when the difference exceeds 0.22 and both contacts were loaded. Sampling the last complete axle avoids favoring whichever wheel runs first. This limits commanded brake torque, leaving actual road grip available for steering. The filter is off with assists disabled or handbrake engaged.
 
 The 20 m/s test now reaches 2.93° peak yaw, with 34.44 m forward travel before speed falls below 0.5 m/s, up from 25.53 m. Forward displacement understates path length when the vehicle yaws. The trade-off is intentional and warrants human review. The flat wet control remains at 21.26 m. Over a right-hand 80 mm strip, peak axle travel difference was 80 mm and peak absolute roll was 2.65°. All four wheels were loaded again at 1.5 s. See chassis_test.gd and artifacts/split-grip-before.log.
+
+## Mission III
+
+The wheel solver calculates the steering basis directly from the chassis and steering angle. The presentation pivots follow the result. The 100 Hz tick, chassis proxies and baseline handling are unchanged. Electronic assists use the existing on/off setting. The pause menu adjusts normalized steering gain and controller deadzone. Lead increases from 0.37 to 0.51 seconds between 14 and 32 m/s, with a 36 m/s velocity cap and smoothed response.
+
+The 1.5 s parking gate requires a free seat, handbrake, no input, low linear and angular velocity, and four loaded contacts on flat static ground. A dormant chassis sleeps with its four automatic rays off. One manual support probe every third tick covers the whole axle set within 120 ms. Entry, impact, tow, pose changes, refresh or lost support reactivate the solver. See parked_test.gd.
+
+A fitted gearbox scales final drive (Factory 1.0, Rally 1.18, Tour 0.88). The Kestrel RS long block scales torque by 1.22. The ECU toggle remains a separate multiplier. At 60% throttle the rear-left Kestrel fixture measured 980.55, 1157.05, 862.89 and 1196.28 Nm for stock, Rally, Tour and RS respectively. Menu comparisons use nominal values before wear.
+
+Mirrored gravel/wet tests across three vehicles and three compounds gave 1.79–4.31° peak yaw and 30.06–35.58 m forward stopping displacement. The existing conservative brake cap remains. At 25 m/s each chassis reversed yaw seven times in the slalom. Directional impacts used real obstacles. See artifacts/dynamics.log. These fixtures do not establish human preference or complete handling coverage.

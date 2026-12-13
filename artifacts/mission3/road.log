@@ -1,0 +1,25 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+gate 0 t -3.0 pos (0.0, -0.0) health 100.0
+  (0.0, -0.0) heading 0.0 speed 0.04982898756862
+gate 1 t 1.8 pos (-0.000033, -7.503155) health 100.0
+  (54.58692, -15.66853) heading -1.56108510494232 speed 15.0441675186157
+gate 2 t 9.7 pos (81.30603, -15.91959) health 99.8256000000004
+  (89.79884, -93.86351) heading -0.01653418876231 speed 7.34113788604736
+gate 3 t 17.5 pos (89.85397, -97.19279) health 99.6320000000009
+gate 4 t 25.4 pos (8.368828, -105.8219) health 99.4512000000013
+  (1.891665, -112.1258) heading 0.23946714401245 speed 7.78440999984741
+gate 5 t 33.2 pos (0.144593, -187.3642) health 99.2688000000017
+  (-32.35581, -195.3856) heading 1.55840420722961 speed 16.0519256591797
+gate 6 t 41.1 pos (-81.47028, -195.9142) health 99.0976000000021
+  (-89.48156, -129.8689) heading 3.13700222969055 speed 15.9805727005005
+gate 7 t 54.5 pos (-89.95885, -24.86162) health 98.9248000000025
+  (-76.09136, -17.2008) heading -1.59819769859314 speed 10.9980154037476
+gate -1 t 62.4 pos (-8.710699, -16.11515) health 98.7456000000029
+llvmpipe (LLVM 19.1.7, 256 bits) / gl_compatibility
+seconds 243.65 median 265.29 ms mean draws 242.5 physics monitor 1.432 ms static 69.4 MB
+849 frames, 3.48 fps, p95 488.34 ms, p99 538.34 ms, max 926.23 ms, 849 over 33.33 ms
+RACE PASS 570

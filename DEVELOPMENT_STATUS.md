@@ -79,3 +79,6 @@ Built and tested session isolation, new career, VIN-based schema 3, market, two 
 
 ## Mission III recovery and clean build
 Added Phone, safe recalls and the starter restart, plus a cross-VIN compatibility check. A clean checkout under .godot/m3-final passed ./tools/check.sh with 64 validated GDScript files, all 25 regression scripts, pack generation and headless startup. The two-race career reloaded both best times, Rally 6 and $151. Fresh run data replaces the corresponding root artifact logs. Benchmark and release images live in artifacts/mission3. Remaining hardware work is tracked in DEVICE_CHECKLIST.md.
+
+## Mission III delivery
+Gameplay commits 4429e89 and 2012543 remain local. The clean exported pack also passed graphical inspection. The complete rendered route took 243.65 wall seconds on llvmpipe with 849 measured intervals. The matched screenshot suite and vehicle inspection evidence are under artifacts/mission3. See TEST_REPORT.md, PERFORMANCE.md, ROADMAP.md and DEVICE_CHECKLIST.md. No Apple export or on-device readiness claim. Next autonomous Linux task is file-failure injection for schema 3 at each backup and primary rename, retaining known-good slots and testing crash replay of a sale.

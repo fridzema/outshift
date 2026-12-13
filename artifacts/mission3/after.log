@@ -1,0 +1,24 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+llvmpipe (LLVM 19.1.7, 256 bits) gl_compatibility (1280, 720) quality true
+works speed 0 slip 0 npcs 2 bodies 143.0
+garage speed 0.00936201307923 slip 0.0 npcs 2 bodies 143.0
+coupe speed 0.05210417881608 slip 0.00000000000081 npcs 2 bodies 141.0
+day speed 0.02084618061781 slip 0.00000000000273 npcs 3 bodies 9.0
+rain speed 0.00267498102039 slip 0.0000000000008 npcs 3 bodies 9.0
+touch speed 0.00022042119235 slip 0.00000000000113 npcs 3 bodies 9.0
+driving speed 9.24458789825439 slip 0.00020309318102 npcs 5 bodies 13.0
+drift speed 8.37349891662598 slip 50.4369574119735 npcs 5 bodies 11.0
+n 67 seconds 22.08 fps 3.03 p50 257.9 p95 832.3 p99 941.8 max 941.8 over33 67 mean_draw 257.6 physics_monitor_ms 1.371 static_MB 69.9
+detail speed 0.00338948820718 slip 0.01605669084292 npcs 2 bodies 8.0
+facade speed 0.00010928027041 slip 0.00111587040466 npcs 2 bodies 8.0
+interior speed 0 slip 0 npcs 2 bodies 14.0
+walking speed 0 slip 0 npcs 2 bodies 9.0
+yard_day speed 0 slip 0 npcs 2 bodies 9.0
+title speed 0.0 slip 0.0 npcs 2 bodies 9.0
+market speed 0 slip 0 npcs 2 bodies 9.0
+build speed 0 slip 0 npcs 2 bodies 9.0
+phone speed 0 slip 0 npcs 2 bodies 9.0

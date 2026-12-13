@@ -1,3 +1,39 @@
+# Mission III verification — 2026-12-13 UTC
+
+Started from e97cd610d57008229c45b4586cde9948ef14907e. Local gameplay revisions 4429e89 and 2012543. The starting archive passed all 18 original regression scripts and a headless resource pack launch. The final clean source checkout passed ./tools/check.sh with Godot 4.7.2 stable official ed1daf0bf on Linux x86_64. It exited 0 with 64 GDScript validations, 25 headless regressions, export and 10-frame pack launch. No warning or error matches in the clean CI log. The hosted workflow was not run for Mission III.
+
+## Reproduce
+
+```sh
+./tools/check.sh
+./run.sh --headless --fixed-fps 100 --quit-after 23500 --script career_test.gd
+mkdir -p build/inspection
+EVIDENCE="$PWD/build/inspection" ./run.sh --main-pack artifacts/OUTSHIFT.pck --audio-driver Dummy --fixed-fps 13 --quit-after 80 --script "$PWD/tools/kestrel/inspect.gd"
+```
+
+The last command needs a graphical display. Final PCK SHA-256 is `ad1c2240e26a2aac091a2f3f1b7b2a9858d5a88e2f64e883062815c44360216a`. The external script ran against that pack and verified the Kestrel, slide tire purchase, $250 balance and acceleration to 3.98 m/s. See artifacts/mission3/pack-inspection.log. V-Sync unsupported on the dummy X11 display.
+
+## Regression evidence
+
+Individual outputs live under artifacts, named like the script without _test. The CI runner always creates fresh build/check results.
+
+| Group | Executed outcomes |
+|---|---|
+| drive, handling, surface, chassis, dynamics | Baseline handling and drive logs matched byte for byte. Wet stop 21.315 m with zero locked ticks. Mirrored split-grip, 80 mm strip, three-way impacts, slalom and measured drivetrain effects passed. |
+| world_check, prop_reset, recovery, impact, parked | 43 volumes, 42 NPCs, 167 lights. Two resets of 128 props, tow, crate impact and four wake paths passed. |
+| flow, acceptance, input, workshop | Actual Sandbox and Continue buttons, synthetic keys, pickup and service. Multitouch and inset rectangles passed. Walked through the central opening, drove the pickup in and triggered all five inside menus with E. |
+| drift, route, split, delivery, navigation | Drift reward, cancellation and all eight gates, recorded splits, delivery settlement and three routed customer drives passed. |
+| save, component, ownership | V1 and V2 migration into schema 3, backup preservation, future-version rejection, malformed data, interrupted staging file, dirty debounce, pause notification, two R320s, cross-VIN mismatch, condition, sales, settings and isolation passed. |
+| economy, career, roadside | 50 shop-funded craft/resale cycles per recipe all lost cash overall. Two real physics laps and a load across modes passed. Phone recovery, emergency restart and subsequent driving passed. |
+
+The automated career drives the starter after collecting a Board and crafting an ECU. It finished in 72.33 s, bought the $270 project, replaced its seized engine for $145 and ran the coupe in 68.19 s. It fitted Rally 6 and washed the car, then verified $151, two records, ownership, the upgrade, XP and the odometer after reload. It uses menu callbacks and input signals. The avatar is positioned at the purchased car's door for the second entry. The separate ownership fixture supplies funds to exercise the two-coupe edge case. These are deterministic integration tests. Human enjoyment, tutorial clarity and session length remain open.
+
+Early failures involved JSON numeric comparison, obsolete title bindings and exact floating-point mileage equality. The final test uses the real replacement buttons and a 1e-8 km tolerance for a measured 2.91e-11 km serialization difference. The ECU previously yielded $30 from $26 retail inputs and now sells for $23.
+
+## Visual evidence
+
+artifacts/mission3/before and after contain matching in-engine PNGs for works, facade, interior, day, rain, coupe, detail, walking, driving, drift, garage, touch and yard_day. The baseline interior angle looks into a cutaway with no usable interior. The after folder also includes the title, market, build and phone interfaces plus rack and telemetry from the final exported pack. Studio images under studio use the separate Godot vehicle inspection rig. Review found wheel-arch gaps in the early Vela and Atlas meshes. The corrected versions are used in the pack. The wider district remains stylized. See PERFORMANCE.md and DEVICE_CHECKLIST.md for measurements and unresolved platform coverage.
+
 # Mission II verification
 
 Baseline 22567519775b88ed3777e098add8671744fd1c86 passed its original 14 headless regressions, export and pack startup in an isolated source tree. Engine 4.7.2.stable.official.ed1daf0bf on Linux x86_64. The revised launcher also rejected a mock 4.6 binary.

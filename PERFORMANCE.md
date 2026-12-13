@@ -1,3 +1,25 @@
+# Mission III profiling
+
+Linux x86_64 on an Intel Xeon Platinum 8573C. Godot 4.7.2, Mesa 25.0.7 llvmpipe LLVM 19.1.7 software OpenGL compatibility renderer, 1280 × 720, quality mode, dummy audio, temporary X11 display. No hardware graphics counters. X11 reported unsupported V-Sync. Scripted delta at 13 FPS advances the simulation reproducibly. Interval statistics use wall time. Other jobs overlapped captures on a shared host.
+
+| Run | Intervals | Wall s | FPS | Median ms | P95 ms | P99 ms | Max ms | Over 33 ms | Mean draws | Physics monitor ms | Peak static MB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| e97cd61 matched views |67|26.15|2.56|222.1|878.0|4550.2|4550.2|67|276.1|2.688|68.8|
+| Mission III matched views |67|22.08|3.03|257.9|832.3|941.8|941.8|67|257.6|1.371|69.9|
+| Mission III full Harbor Run |849|243.65|3.48|265.29|488.34|538.34|926.23|849|242.5|1.432|69.4|
+
+The eight-view sequence includes PNG readbacks and warm-up. The median rose 35.8 ms despite fewer average draws. A single extreme baseline stall inflates its total. Treat these runs as host observations. They do not prove a graphics speedup. The complete drive covers eight gates through traffic in rain, from countdown to the 62.4 simulated second finish. It was captured before the phone and final menu changes. The final mixed sequence showed 2–5 nearby NPCs and 8–143 active bodies including startup settling. Static memory is the engine monitor, not process RSS. Neither target frame budget was demonstrated. Historical Metal waits remain unresolved.
+
+In a separate back-to-back headless three-chassis fixture with three 500-tick samples per case, median whole-process cost fell from 570 µs/tick at e97cd61 to 550 µs with three occupied cars and 184 µs with three dormant cars. Automatic wheel queries fell from 12 to zero, with one support probe every three ticks per car. An impact moved the parked pickup 0.327 m and damaged its body. The CI rerun has different absolute timings. Compare within each pair only.
+
+Evidence lives in artifacts/mission3. See before.log, after.log, road.log, parked-before.log and parked-after.log. Run the new parking fixture with the baseline argument in an archived e97cd61 tree to skip new APIs. The before render uses the same matched camera script through yard_day and omits the new career screens.
+
+```sh
+./run.sh --headless --fixed-fps 100 --script parked_test.gd
+./run.sh --audio-driver Dummy --fixed-fps 13 --script benchmark_test.gd -- mission3/local
+./run.sh --audio-driver Dummy --fixed-fps 13 --script route_test.gd
+```
+
 # Mission II measurements
 
 Linux x86_64, Intel Xeon Platinum 8573C, Godot 4.7.2, Mesa 25.0.7 llvmpipe LLVM 19.1.7 software OpenGL compatibility renderer, X11 1280 × 720, dummy audio. No hardware graphics device, Metal, GPU counters, battery or thermal data. X11 reported unsupported V-Sync. All intervals are wall-clock times. Fixed FPS sets simulated delta for repeatable input. It does not impose that speed on software rendering.
