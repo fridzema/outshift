@@ -9,3 +9,7 @@
 ## Mission IV
 
 Next add paged, revisioned state and test simultaneous ownership changes under network loss. Then add verified maintenance history, opt-in collection visibility and limited crews. See MULTIPLAYER_ROADMAP.md.
+
+## Mission V
+
+Finish bounded startup and configuration revisions. Exercise migration against a populated V1 fixture. Add starter grant transfer controls and authorization tests before expanding crew permissions, businesses or room admission.

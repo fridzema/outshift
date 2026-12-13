@@ -94,3 +94,7 @@ Godot 4.7.2, Linux x86_64, 1280 × 720, Mesa 25.0.7 llvmpipe OpenGL compatibilit
 ## Mission IV
 
 The Linux graphical Network check used Mesa llvmpipe Compatibility and a fixed 13 FPS simulation argument for capture. This is not a measured frame rate. No sustained mobile or server throughput figures. Full state is returned after each command and polled every 20 seconds in practice. Profile long histories and lock contention before increasing population.
+
+## Mission V
+
+In backend run node bench.mjs with a dedicated DATABASE_URL. Ten simultaneous drivers bought one alloy each for ten rounds. Baseline 189 commands/s, p50 29.86 ms and p95 69.94 ms. Initial row-lock build 351/s, p50 22.78 ms and p95 36.10 ms. Mean response sizes 2457 and 2516 bytes. Single local runs before final UI and projection edits. See artifacts/mission5/before.txt and after.txt. No production capacity inference or sustained Apple profiling.

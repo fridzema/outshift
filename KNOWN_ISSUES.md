@@ -17,3 +17,7 @@
 ## Mission IV
 
 Network is a local alpha. Full snapshots grow with history and population. No account recovery, identity verification, anti-farming controls, asynchronous jobs, crew management, public hosting or ranked driving. Online mileage and condition are static. Native supports sign-in, views, purchases and practice. Register, craft, sell and fit parts in the browser.
+
+## Mission V
+
+No Laravel runtime, dynamic NPC pricing, full Vue migration, friends, blocks, crew succession, shared finances, owned businesses, social rooms or verified race authority. New supply is unlimited. Leaderboard points follow membership. Discovery and dashboards are capped, while legacy asset and listing responses can still grow. UUID cursors are live, not frozen snapshots.

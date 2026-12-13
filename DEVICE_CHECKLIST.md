@@ -17,3 +17,7 @@ Use a Mac with Xcode selected, matching 4.7.2 templates and authorized signing w
 ## Mission IV
 
 On a provisioned build use an authorized TLS test service. Check expiration, backgrounding during purchase, stale vehicle sale from another session, app restart and retry across Wi-Fi changes. Verify practice leaves offline slots untouched. Repeat on both landscape orientations. Pending on Apple hardware.
+
+## Mission V
+
+Validate interrupted native purchases across OS termination, changed fleet availability during practice and high-latency receipt lookup on both Apple form factors. Device execution remains outstanding.

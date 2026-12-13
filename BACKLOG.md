@@ -24,3 +24,10 @@
 ## Mission IV
 
 Local P0 and P1 checks completed. Hosted CI and device tests pending. Next P0 add a bounded ledger cursor and revision field. Require two active sessions to reconcile a lost purchase response across pages and invalidate a listed practice vehicle. Depends on contract versioning and the isolated PostgreSQL harness.
+
+## V
+P0 retain offline and connected suites, baseline ten writers. Replace gate only with verified conflicting and disjoint transactions. P1 jobs, restoration, escrow and crew showcase require three-account restart/retry test and matching Godot VIN. P2 client recovery and bounded queries.
+
+## Mission V
+
+Verified the disjoint-write, restart, delivery, reservation and client recovery paths locally. Next add versioned configuration snapshots and stable pagination for the initial market and fleet. Require refresh while listings are inserted and removed, with no missing unchanged rows.

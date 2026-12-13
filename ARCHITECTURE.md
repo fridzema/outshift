@@ -29,3 +29,7 @@ The phone in src/phone.gd presents real collection state and links to navigation
 ## Mission IV
 
 See ONLINE_ARCHITECTURE.md for the same-origin Network service. src/network.gd owns volatile online state and observes server snapshots. Offline chassis indices are presentation targets only. PostgreSQL owns all online UUIDs.
+
+## Mission V
+
+See decision 005 in ONLINE_ARCHITECTURE.md. The service uses ordered player locks. backend/works.mjs implements the press and procurement. community.mjs handles public selection and crews. Vue mounts only on the Workshop route.

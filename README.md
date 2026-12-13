@@ -90,3 +90,7 @@ Touch defaults on mobile. Enable in the menu on desktop for inspection. Drag at 
 * For an iPhone or iPad, open the generated project in Xcode and choose your own permitted team and bundle identifier before device deployment. The local identifier is for development. No provisioning profile, certificate or team is provided. No physical device or simulator session has been verified.
 
 See TEST_REPORT.md and KNOWN_ISSUES.md before evaluating the build.
+
+## Mission V
+
+Before starting the API, run npm run build in backend after npm ci --ignore-scripts. Choose Workshop in Network. Mill a gearbox from three alloy, sell it to another driver or fit it to a dock Kestrel. Post a supply commission and form a crew. In Godot, use Online career → Works for status and Fleet for practice.

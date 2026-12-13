@@ -11,3 +11,7 @@ Mission III saves are schema 3. Never point scripted checks at outshift-career, 
 ## Mission IV
 
 Keep backend/.gdignore and private .data exclusions. Use ./backend/check.sh on a disposable PostgreSQL cluster after any Network change. See ONLINE_ARCHITECTURE.md. Never upload local saves, record test passwords or accept client-authored rewards.
+
+## Mission V
+
+Build Vue with npm run build inside backend. Keep generated public/works.js ignored. Use isolated DATABASE_URL with node bench.mjs. Never use live credentials. Retain the disjoint player lock and cross-session listing tests.

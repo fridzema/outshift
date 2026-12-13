@@ -35,3 +35,7 @@ The unsellable Vela is the fallback. On foot at Motor Works, recall it from Phon
 ## Mission IV
 
 A maker can forge a short gearbox for $40 and list it while offline. A second driver can fit it and drive their Vela with a 1.18 gearing multiplier. Practice ends on returning to Network. No cash, wear, race records or XP cross from local play. Port dispatch buys up to three sport sets per driver.
+
+## Mission V
+
+Manufacturers trade a small wait for a lower machining charge. Restorers need an actual fitted gearbox. Suppliers compete for funded orders. Public crew points sum current members’ verified batches and deliveries. Practice still pays nothing.

@@ -86,3 +86,6 @@ Gameplay commits 4429e89 and 2012543 remain local. The clean exported pack also 
 ## Mission IV • connected local slice
 
 Started at e60e28c. Added fault injection, a Node 24 and PostgreSQL Network service with transactional UUID assets, responsive browser HQ, Godot online practice and two-way purchase verification. The local milestone covers the core two-driver flow. See ONLINE_ARCHITECTURE.md for startup, TEST_REPORT.md for evidence and SECURITY.md for trust limits. Run ./tools/check.sh and ./backend/check.sh separately. The API and database require explicit startup. No remote deployment or push. Next implement a revisioned ledger cursor, then test sale invalidation and dropped responses with concurrent live browser and native sessions. Hosted CI, macOS export, iOS and device measurements still pending.
+
+## Mission V
+Started at 976e45a. Local manufacturing, restoration, escrow, crew scores and online practice tested. See TEST_REPORT.md and artifacts/mission5. Setup in ONLINE_ARCHITECTURE.md. Use ./tools/check.sh and ./backend/check.sh. Next replace unbounded startup projections with bounded revisions, test populated migrations and address starter-account farming. Laravel, device validation and real-time social rooms pending. No push.

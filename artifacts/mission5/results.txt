@@ -1,0 +1,32 @@
+
+> build
+> tsc --noEmit --target es2022 --moduleResolution bundler --strict ui/works.ts && esbuild ui/works.ts --bundle --format=esm --minify --outfile=public/works.js
+
+
+  public/works.js  69.2kb
+
+⚡ Done in 41ms
+PASS auth, scoped profiles, ownership, forgery, escrow, competing buyers, API restart and replay
+PASS vehicle bundle, materials, cancellation, insufficient funds, contract cap, balanced ledger
+{ minted: '315000', sunk: '37000', traded: '11900' }
+PASS independent lock, production restart, lost reply, receipts, restored VIN, escrow, crew score, pagination and wallets
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS second device reservation invalidated practice and listing cancelled
+LIVING PASS restored Kestrel close6 / 10.7048482894897 m / practice wallet and vehicle unchanged
+Network ready 4177
+PASS browser craft, listing, purchase, installation, seller notification and settlement
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS isolated modified save, exact vehicle and part UUIDs, native alloy purchase
+NETWORK PASS close6 / 9.0243034362793 m / practice wallet and vehicle unchanged
+PASS browser observed native purchase
+PASS project receipt recovery after lost response and reload, showcase, crew, escrow, desktop, mobile, tablet
+PASS independent lock, production restart, lost reply, receipts, restored VIN, escrow, crew score, pagination and wallets
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+PASS second device reservation invalidated practice and listing cancelled
+LIVING PASS restored Kestrel close6 / 9.84093952178955 m / practice wallet and vehicle unchanged
