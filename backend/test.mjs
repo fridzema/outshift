@@ -102,6 +102,29 @@ try{
  assert.equal((await db.query('SELECT id FROM players p WHERE balance<>(SELECT sum(amount) FROM entries WHERE player=p.id)')).rowCount,0)
  assert.equal((await db.query('SELECT id FROM entries GROUP BY id HAVING sum(amount)<>0')).rowCount,0)
  assert.equal((await db.query("SELECT id FROM listings WHERE status='sold'")).rowCount,3)
+ // Seed a large garage and material board only in this isolated test schema.
+ await db.query(`WITH cars AS (
+ INSERT INTO assets(owner,kind,model,history) SELECT $1,'vehicle','vela','{}' FROM generate_series(1,60) RETURNING id,owner)
+ INSERT INTO assets(owner,kind,model,history,slot,vehicle) SELECT owner,'component','road','{}','tires',id FROM cars`,[winner.id])
+ await db.query("INSERT INTO listings(seller,price) SELECT $1,100 FROM generate_series(1,58)",[seller.id])
+ const full=await read(winner)
+ const page=async suffix=>(await fetch('http://127.0.0.1:4188/api/v1/state'+suffix,{headers:{Authorization:'Bearer '+winner.token,'X-Window':'1'}})).json()
+ const first=await page('')
+ assert.equal(first.fleetSize,62)
+ for(const kind of ['assets','listings']){
+  let current=first
+  const ids=[]
+  do{
+   const rows=current[kind]
+   assert.ok(rows.length<= (kind==='assets'?96:24))
+   if(kind==='assets')for(const row of rows)if(row.vehicle)assert.ok(rows.some(x=>x.id===row.vehicle))
+   ids.push(...rows.map(x=>x.id))
+   if(!current.next[kind])break
+   current=await page('?more='+kind+'&after='+current.next[kind])
+  }while(true)
+  assert.deepEqual(ids.sort(),full[kind].map(x=>x.id).sort())
+ }
+ console.log('PASS 62 vehicles and 58 listings, complete bundles, byte counts',JSON.stringify(first).length,JSON.stringify(full).length)
  console.log('PASS vehicle bundle, materials, cancellation, insufficient funds, contract cap, balanced ledger')
  console.log((await db.query('SELECT sum(amount) FILTER(WHERE payer IS NULL) minted,sum(amount) FILTER(WHERE payee IS NULL) sunk,sum(amount) FILTER(WHERE payer IS NOT NULL AND payee IS NOT NULL) traded FROM transfers')).rows[0])
 }finally{

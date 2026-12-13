@@ -51,7 +51,7 @@ func login(url,user,passphrase):
 
 func request(route:String,body=null):
 	if busy:return
-	var headers=PackedStringArray(["Content-Type: application/json","X-Outshift: 1"])
+	var headers=PackedStringArray(["X-Window: 1","Content-Type: application/json","X-Outshift: 1"])
 	if token:headers.append("Authorization: Bearer "+token)
 	if practice and route=="state":route+="?vehicle="+selected
 	route_sent=route
@@ -75,6 +75,16 @@ func receive(result,status,_headers,bytes):
 	elif status!=200 and status!=201:
 		message=str(data.get("error","Request failed")).left(65)
 		if route_sent=="action" and status in [400,409]:clear_purchase()
+	elif route_sent.begins_with("state?more=") and data.get("more") in ["assets","listings"]:
+		var kind=data.more
+		if data.id!=snapshot.id or data.revision!=snapshot.revision or snapshot.next.get(kind)!=data.after:
+			message="Garage changed. Refresh to continue."
+		else:
+			snapshot[kind].append_array(data[kind])
+			snapshot.next[kind]=data.next.get(kind)
+			message=""
+		redraw()
+		return
 	elif practice and route_sent.begins_with("state?vehicle=") and data.get("vehicle")==selected and data.get("assets") is Array:
 		var old=snapshot.assets
 		snapshot.assets=data.assets
@@ -247,6 +257,11 @@ func draw_phone(ui):
 	ui.line()
 	for key in ["Fleet","Market","Works","Wallet","Inbox"]:ui.choice(key,switch.bind(key),101)
 	ui.section(tab.to_upper())
+	var kind="assets" if tab=="Fleet" else "listings"
+	var cursor=snapshot.get("next",{}).get(kind)
+	if cursor and tab in ["Fleet","Market"] and not pending:
+		ui.line()
+		ui.choice("Load more",request.bind("state?more="+kind+"&after="+cursor),200)
 	match tab:
 		"Fleet":
 			ui.note("Practice only   /   No online rewards, wear or local saves.")

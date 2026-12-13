@@ -28,15 +28,34 @@ app.disable('x-powered-by')
 app.use(express.static('public'),cookies(),express.json({limit:'8kb'}))
 app.use('/api',rateLimit({ message:{error:"Slow down"},limit:240,windowMs:60000}))
 app.use(['/api/v1/login','/api/v1/register'],rateLimit({message:{error:"Slow down"},limit:30,windowMs:60000}))
-async function state(q,p){
+async function state(q,p,req){
+ const paged=req.get('X-Window')==='1'
+ const {more,after}=req.query
+ if(more)check(paged && req.method==='GET' && ['assets','listings'].includes(more) && uuid(after),'Bad cursor',400)
+ const next={}
+ const limit=paged?24:null
  const [user]=await q('SELECT id,name,revision,balance,xp,materials FROM players WHERE id=$1',[p])
  user.balance=Number(user.balance)
- const assets=await q("SELECT a.*,EXISTS(SELECT FROM listings WHERE asset IN(a.id,a.vehicle) AND status='open') AS listed FROM assets a WHERE owner=$1 AND NOT consumed ORDER BY id",[p])
+ // Page root assets, then fetch all children in the same snapshot.
+ const roots=more==='listings'?[]:await q(`SELECT id FROM assets WHERE owner=$1 AND NOT consumed
+   AND vehicle IS NULL AND ($2::uuid IS NULL OR id>$2) ORDER BY id LIMIT $3`,
+   [p,more==='assets'?after:null,paged?limit+1:null])
+ if(paged&&roots.length>limit){roots.pop();next.assets=roots.at(-1).id}
+ const assets=roots.length?await q(`SELECT a.*,EXISTS(SELECT FROM listings WHERE asset IN(a.id,a.vehicle) AND status='open') AS listed
+   FROM assets a WHERE owner=$1 AND NOT consumed AND coalesce(vehicle,id)=ANY($2::uuid[]) ORDER BY id`,[p,roots.map(a=>a.id)]):[]
  for(const a of assets)a.value=prices[a.model]
- const listings=await q("SELECT l.id,l.price,l.asset,u.name AS seller,coalesce(a.kind,'material') kind,coalesce(a.model,'alloy') model,coalesce(a.hp,100) hp,coalesce(a.km,0) km,coalesce(a.history,'{}') history FROM listings l JOIN players u ON u.id=l.seller LEFT JOIN assets a ON a.id=l.asset WHERE status='open' ORDER BY l.id")
+ const listings=more==='assets'?[]:await q(`SELECT l.id,l.price,l.asset,u.name AS seller,coalesce(a.kind,'material') kind,
+   coalesce(a.model,'alloy') model,coalesce(a.hp,100) hp,coalesce(a.km,0) km,coalesce(a.history,'{}') history
+   FROM listings l JOIN players u ON u.id=l.seller LEFT JOIN assets a ON a.id=l.asset
+   WHERE status='open' AND ($1::uuid IS NULL OR l.id>$1) ORDER BY l.id LIMIT $2`,[more==='listings'?after:null,paged?limit+1:null])
+ if(paged&&listings.length>limit){listings.pop();next.listings=listings.at(-1).id}
+ if(more)return {version:1,id:p,revision:user.revision,more,after,next,assets,listings}
+ const totals=await q("SELECT model,count(*)::int n FROM assets WHERE owner=$1 AND NOT consumed GROUP BY model",[p])
+ user.fleetSize=totals.reduce((n,a)=>n+(['vela','atlas','kestrel'].includes(a.model)?a.n:0),0)
+ user.assetValue=totals.reduce((n,a)=>n+prices[a.model]*a.n,0)
  const ledger=await q('SELECT id,amount,memo,time FROM entries WHERE player=$1 ORDER BY time DESC,id DESC LIMIT 100',[p])
  const players=await q("SELECT name,xp,ARRAY(SELECT model FROM assets a JOIN showcases s ON s.vehicle=a.id AND s.player=u.id WHERE a.owner=u.id) cars FROM players u ORDER BY name LIMIT 50")
- return {version:1,...user,...await worksState(q,p),...await board(q),assets,listings,ledger,players,notifications:ledger.filter(r=>r.amount>0&&r.memo.startsWith('Market')).map(r=>'Sold • '+r.amount+' cents • '+r.memo)}
+ return {version:1,next,...user,...await worksState(q,p),...await board(q),assets,listings,ledger,players,notifications:ledger.filter(r=>r.amount>0&&r.memo.startsWith('Market')).map(r=>'Sold • '+r.amount+' cents • '+r.memo)}
 }
 app.all('/api/v1/:route',async(req,res)=>{
  res.set('Cache-Control','no-store')
@@ -93,7 +112,7 @@ app.all('/api/v1/:route',async(req,res)=>{
    check(typeof kind==='string'&&Object.hasOwn(pages,kind))
    const rows=await q(pages[kind]+' AND ($1::uuid IS NULL OR id>$1) ORDER BY id LIMIT 26',pages[kind].includes('$2')?[after,player.id]:[after])
    result={rows:rows.slice(0,25),next:rows.length>25?rows[24].id:null}
-  }else result=route==='logout'?{ok:true}:await state(q,player.id)
+  }else result=route==='logout'?{ok:true}:await state(q,player.id,req)
   await q('COMMIT')
   if(login&&native)result.token=token
   if(login&&!native)res.cookie('sid',token,{httpOnly:true,sameSite:'strict',secure:process.env.NODE_ENV==='production',maxAge:28800000})

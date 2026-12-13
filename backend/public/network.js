@@ -38,7 +38,7 @@ const offer = id => `<details><summary>List for sale</summary>
 let state, registering=false, timer, pending, search='', category='all'
 const cars = () => state.assets.filter(a=>a.kind==='vehicle')
 const parts = () => state.assets.filter(a=>a.kind==='component')
-const net = () => state.balance+state.assets.reduce((n,a)=>n+Number(a.value),0)+state.materials*1000
+const net = () => state.balance+state.assetValue+state.materials*1000
 const route = () => Object.hasOwn(routes,location.hash.slice(1)) ? location.hash.slice(1) : 'home'
 
 function notify(text,error=false) {
@@ -76,7 +76,7 @@ function ledger(limit) {
     <span class="money ${t.amount>0?'positive':''}">${t.amount>0?'+':''}${cash(t.amount)}</span></div>`).join('') || empty('No transactions yet.')
 }
 function metrics() {
-  return '<div class="metrics">'+[['Wallet',cash(state.balance)],['Est. net worth',cash(net())],['Garage',cars().length],['Reputation',state.xp+' XP']].map(([name,value])=>`<article><small>${name}</small><strong>${value}</strong></article>`).join('')+'</div>'
+  return '<div class="metrics">'+[['Wallet',cash(state.balance)],['Est. net worth',cash(net())],['Garage',state.fleetSize],['Reputation',state.xp+' XP']].map(([name,value])=>`<article><small>${name}</small><strong>${value}</strong></article>`).join('')+'</div>'
 }
 function home() {
   return `<section class="hero"><div>
@@ -89,7 +89,7 @@ function home() {
     <article><h2>Notifications</h2>${state.notifications.map(n=>`<p>${esc(n)}</p>`).join('') || empty('Your sales notices will appear here.')}</article>
     <article><h2>Recent transfers</h2>${ledger(3)}<a class="link" href="#finance">Statement →</a></article>
     <article><h2>On the exchange</h2>
-    <p>${state.listings.length} live listings · ${state.materials} alloy in your stores</p>
+    <p>${state.listings.length} loaded listings · ${state.materials} alloy in your stores</p>
     <div class="actions"><a class="button" href="#market">Browse</a><a class="button" href="#inventory">Craft parts</a></div></article>
     </section>`
 }
@@ -129,7 +129,7 @@ function listings() {
     <h2>${label(l.model)}</h2><p>${l.kind==='material'?'Single unit':esc(l.hp)+'% condition · '+esc(l.km)+' km'}</p>
     <div class="row"><strong class="money">${cash(l.price)}</strong>
     ${l.seller===state.name?action('Cancel listing','cancel',{listing:l.id}):action('Purchase','buy',{listing:l.id},'primary')}</div>
-    ${l.kind==='material'?'':history(l)}</article>`).join('') || empty('No matching player listings. Browse dealer stock below.')
+    ${l.kind==='material'?'':history(l)}</article>`).join('') || empty('No match in loaded listings. Check for more offers below.')
 }
 function market() {
   return title('Player exchange','Marketplace')+`
@@ -173,6 +173,13 @@ function draw() {
     <button data-refresh>Refresh</button><button data-logout>Log out</button>`
   main.innerHTML=pending?'<h2>Transfer status unknown</h2><p>Retry the same request safely, or refresh to review your account.</p><button data-retry>Retry</button>':
     ({home,garage,inventory,market,jobs,finance,community,works:()=>'<div id="works"></div>'})[key]()
+  if(!pending)for(const kind of ['assets','listings']){
+    if(!state.next?.[kind])continue
+    const button=document.createElement('button')
+    button.textContent=kind==='assets'?'Load more cars and parts':'Load more listings'
+    button.onclick=()=>request('state?more='+kind+'&after='+state.next[kind])
+    main.append(button)
+  }
   if(!pending && key==='works') unmount=mountWorkshop(document.querySelector('#works'),state)
 }
 let busy=false
@@ -196,7 +203,7 @@ async function request(path,data) {
     }
     const res=await fetch('/api/v1/'+path,{
       method:data?'POST':'GET',signal:controller.signal,
-      headers:{...(state?{'X-Actor':state.id}:{}),'X-Outshift':'1','Content-Type':'application/json'},
+      headers:{'X-Window':'1',...(state?{'X-Actor':state.id}:{}),'X-Outshift':'1','Content-Type':'application/json'},
       body:JSON.stringify(data)
     })
     const body=await res.json()
@@ -211,6 +218,16 @@ async function request(path,data) {
         draw()
       }
       notify(body.error||'Please retry later',true)
+      return
+    }
+    if(body.more){
+      if(body.id!==state.id || body.revision!==state.revision || state.next[body.more]!==body.after){
+        notify('Garage changed. Refresh to continue.',true)
+        return
+      }
+      state[body.more].push(...body[body.more])
+      state.next[body.more]=body.next[body.more]
+      draw()
       return
     }
     if(path==='action') remember(null)

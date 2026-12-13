@@ -89,3 +89,5 @@ Started at e60e28c. Added fault injection, a Node 24 and PostgreSQL Network serv
 
 ## Mission V
 Started at 976e45a. Local manufacturing, restoration, escrow, crew scores and online practice tested. See TEST_REPORT.md and artifacts/mission5. Setup in ONLINE_ARCHITECTURE.md. Use ./tools/check.sh and ./backend/check.sh. Next replace unbounded startup projections with bounded revisions, test populated migrations and address starter-account farming. Laravel, device validation and real-time social rooms pending. No push.
+
+Windowing follow-up: browser and Godot now request 24 roots and offers per page. The isolated 62-car fixture reduced initial serialized JSON length from 42101 to 16478 characters (one run, not wire bytes). Next automate both clients paging under concurrent inventory changes and verify migration from a populated database.

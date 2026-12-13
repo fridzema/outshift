@@ -31,3 +31,5 @@ P0 retain offline and connected suites, baseline ten writers. Replace gate only 
 ## Mission V
 
 Verified the disjoint-write, restart, delivery, reservation and client recovery paths locally. Next add versioned configuration snapshots and stable pagination for the initial market and fleet. Require refresh while listings are inserted and removed, with no missing unchanged rows.
+
+Collection windows are now used by both shipped clients. Legacy requests still allow full snapshots. Next test live changes between pages and bound history arrays.
