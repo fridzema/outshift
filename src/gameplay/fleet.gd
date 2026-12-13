@@ -42,6 +42,7 @@ static func compatible(model,key):
 	return PARTS.has(key) and (key!="rs" or model=="kestrel")
 
 static func transact(d,i:int,c,key:String,sell:bool) -> bool:
+	if i<0 or i>=d.fleet.size() or c.get_meta("fleet_index",-1)!=i:return false
 	var rec=record(d,i)
 	if rec.status!="owned" or not compatible(rec.model,key) or c.kind!=KINDS[i]:return false
 	var part=PARTS[key]

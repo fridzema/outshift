@@ -144,6 +144,9 @@ func run():
 	g.ui.menu("build")
 	for j in 4:await process_frame
 	await snap("build")
+	g.ui.menu("phone")
+	for j in 4:await process_frame
+	await snap("phone")
 	g.close_game()
 
 func report():

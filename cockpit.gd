@@ -325,7 +325,7 @@ Sandbox unlocks three cars in a separate save.")
 	section("CONTROLS")
 	var guide="Drag to steer. Hold Gas to drive and Brake to reverse.
 Tap Use to interact and the minimap for directions." if d.touch else "WASD   Move or drive       E   Interact       G   Workshop
-Space   Handbrake   R   Race       M   Map       Esc   Pause"
+Space   Handbrake   R   Race     M   Map     P   Phone"
 	note(guide)
 	section("SESSION")
 	var i=0
@@ -463,7 +463,7 @@ func menu(id):
 	if id=="map":
 		map_screen()
 		return
-	var heading={"build":"INSPECTION","market":"MARKET","shop":"MOTOR WORKS","pack":"INVENTORY","pause":"PAUSED","reset":"NEW GAME"}
+	var heading={"phone":"PHONE","build":"INSPECTION","market":"MARKET","shop":"MOTOR WORKS","pack":"INVENTORY","pause":"PAUSED","reset":"NEW GAME"}
 	note(heading.get(id,id.to_upper())+"    /    $%d"%d.cash,32,Color.WHITE)
 	note("AUTOSAVE FAILED   /   Check storage" if game.checkpoints.failed else (game.notice.left(56) if game.notice else "GREYHAVEN     /     PORT  07"),16,ICE)
 	line()
@@ -474,7 +474,7 @@ func menu(id):
 		if id=="pause":choice("Save",game.action.bind("save"))
 		choice("Title",game.leave_session)
 		line()
-		if d.mode=="career":choice("Market",menu.bind("market"),130)
+		choice("Phone",menu.bind("phone"),130)
 		choice("Steering   %d%%"%(game.pad.sensitivity*100),game.tune_input.bind("sensitivity"),206)
 		choice("Deadzone   %d%%"%roundi(game.pad.deadzone*100),game.tune_input.bind("deadzone"),190)
 		var guide="Drag the left stick to move or steer. Push fully to sprint.\nUse collects parts and enters cars. Brake to stop or reverse.\nRace starts a run. Tap Tow to return to the garage." if d.touch else "WASD   Move / drive      Shift   Sprint      Space   Handbrake\nE   Collect / enter / exit      I   Pack      G   Workshop      T   Tow\nR   Harbor Run      Q / F   Orbit      Wheel   Zoom      Esc   Pause"
@@ -483,6 +483,7 @@ func menu(id):
 			if pair[0]=="touch" and OS.has_feature("mobile"):continue
 			line()
 			choice(pair[1] if d[pair[0]] else pair[2],game.toggle.bind(pair[0]),260)
+	elif id=="phone":preload("src/phone.gd").show(self,game)
 	elif id=="build":build_screen(d)
 	elif id=="market":market_screen(d)
 	elif id.begins_with("sell_"):
@@ -572,6 +573,7 @@ The sale is final.")
 			b.add_theme_font_size_override("font_size",16)
 	else:
 		choice("Deliveries",menu.bind("deliveries"),170)
+		choice("Phone",menu.bind("phone"),125)
 		if d.mode=="career":choice("Market",menu.bind("market"),134)
 		note("Pack %.1f kg   /   %d kg     •     Locker access at G"%[a.weight(),24+a.level("Fitness")*2])
 		for k in d.xp:note("%s    LV %d    /    %d XP"%[k,a.level(k),d.xp[k]])

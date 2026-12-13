@@ -545,6 +545,9 @@ func action(id):
 	if not checkpoints.active and checkpoints.prefix:
 		if id=="pause":ui.menu("title")
 		return
+	if id=="phone" and ui.page in ["","phone"]:
+		ui.menu("phone" if not ui.page else "")
+		return
 	if id=="map" and ui.page in ["","map"]:
 		ui.menu("" if ui.page=="map" else "map")
 		return

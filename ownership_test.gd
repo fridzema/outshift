@@ -38,6 +38,7 @@ func run():
 	var a=g.cars[1]
 	var b=g.cars[3]
 	assert(a.kind==b.kind and a.condition[0]==0 and b.condition[0]==100)
+	assert(not F.transact(g.state,1,b,"close6",false))
 	assert(F.transact(g.state,1,a,"factory",false))
 	assert(F.transact(g.state,1,a,"close6",false))
 	assert(not F.transact(g.state,1,a,"close6",false))
