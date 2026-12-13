@@ -1,3 +1,5 @@
+import {community} from './community.mjs'
+import {work} from './works.mjs'
 import contract from './contract.json' with {type:'json'}
 const fields=new Map(Object.entries(contract.actions))
 export const prices={alloy:1000,vela:50000,kestrel:80000,atlas:70000,factory:12000,rs:22000,stock6:8000,close6:15000,tour6:11000,road:4000,sport:8000,slide:7000}
@@ -22,7 +24,14 @@ export async function act(q,p,b){
  const id=p.id
  const [prior]=await q('SELECT request=$3::jsonb AS same FROM receipts WHERE player=$1 AND key=$2',[id,key,b])
  if(prior){check(prior.same,'Key reused');return}
- await q('INSERT INTO receipts VALUES($1,$2,$3)',[id,key,b])
+ const affected=[id]
+ if(op==='buy'&&uuid(listing))affected.push(...(await q('SELECT seller FROM listings WHERE id=$1',[listing])).map(x=>x.seller))
+ if(op==='deliver'&&uuid(b.order))affected.push(...(await q('SELECT owner FROM alloy_orders WHERE id=$1',[b.order])).map(x=>x.owner))
+ await q('SELECT id FROM players WHERE id=ANY($1) ORDER BY id FOR UPDATE',[affected])
+ await q('UPDATE players SET revision=revision+1 WHERE id=ANY($1)',[affected])
+ await q('INSERT INTO receipts SELECT id,$2,$3,revision,now() FROM players WHERE id=$1',[id,key,b])
+ if(['found','join','leave','showcase','hide'].includes(op))return community(q,p,b)
+ if(['manufacture','collect','project','restore','commission','accept','deliver','cancelOrder'].includes(op))return work(q,p,b)
  async function stock(delta){
   check((await q('UPDATE players SET materials=materials+$2 WHERE id=$1 AND materials+$2>=0 RETURNING id',[id,delta])).length,'Need more alloy')
  }
@@ -77,6 +86,7 @@ export async function act(q,p,b){
    await money(q,id,l.seller,l.price,'Market '+listing)
    if(!l.asset)await stock(1)
    else{
+    await q('DELETE FROM showcases WHERE vehicle=$1',[l.asset])
     const rows=await q("UPDATE assets SET owner=$1,history=array_append(history,$4) WHERE owner=$2 AND (id=$3 OR vehicle=$3) RETURNING id",[id,l.seller,l.asset,'Sold to '+p.name+' for '+l.price+' cents • '+listing])
     check(rows.some(r=>r.id===l.asset))
    }

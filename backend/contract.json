@@ -1,1 +1,82 @@
-{"version":1,"state":["id","name","balance","xp","materials","assets","listings","ledger","players","notifications"],"asset":["id","model","kind","slot","vehicle","history","listed","value","hp","km"],"actions":{"supply":["model"],"craft":["model"],"contract":[],"install":["asset","vehicle"],"remove":["asset"],"list":["asset","price"],"buy":["listing"],"cancel":["listing"]}}
+{
+  "version": 1,
+  "state": [
+    "id",
+    "name",
+    "balance",
+    "xp",
+    "materials",
+    "assets",
+    "listings",
+    "ledger",
+    "players",
+    "notifications"
+  ],
+  "asset": [
+    "id",
+    "model",
+    "kind",
+    "slot",
+    "vehicle",
+    "history",
+    "listed",
+    "value",
+    "hp",
+    "km"
+  ],
+  "actions": {
+    "supply": [
+      "model"
+    ],
+    "craft": [
+      "model"
+    ],
+    "contract": [],
+    "install": [
+      "asset",
+      "vehicle"
+    ],
+    "remove": [
+      "asset"
+    ],
+    "list": [
+      "asset",
+      "price"
+    ],
+    "buy": [
+      "listing"
+    ],
+    "cancel": [
+      "listing"
+    ],
+    "manufacture": [],
+    "collect": [
+      "job"
+    ],
+    "project": [],
+    "restore": [
+      "vehicle"
+    ],
+    "commission": [],
+    "accept": [
+      "order"
+    ],
+    "deliver": [
+      "order"
+    ],
+    "cancelOrder": [
+      "order"
+    ],
+    "found": [
+      "name"
+    ],
+    "join": [
+      "crew"
+    ],
+    "leave": [],
+    "showcase": [
+      "vehicle"
+    ],
+    "hide": []
+  }
+}

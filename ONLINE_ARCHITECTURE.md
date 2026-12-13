@@ -7,6 +7,7 @@ Use Node 24, npm, Godot 4.7.2 and a dedicated development database. The commands
 ```sh
 cd backend
 npm ci --ignore-scripts
+npm run build
 node node_modules/@embedded-postgres/linux-x64/scripts/hydrate-symlinks.js
 node db.mjs
 ```
@@ -27,3 +28,10 @@ Each transaction takes the same PostgreSQL transaction advisory lock before read
 
 ## Verification
 Stop the API first. Keep PostgreSQL running. Run `./backend/check.sh` on Linux with Chromium at /usr/bin/chromium or CHROMIUM set to an executable path. Needs ports 4177 and 4188, openssl and GNU timeout. Uses random schemas, drops only its own backend unit schema and retains a browser schema for inspection. Use disposable databases. Browser captures overwrite tracked references. Set CAPTURE_DIR to an absolute output path under a graphical session for native images. For offline checks run `./tools/check.sh`.
+
+## Decision 005 • Living Economy
+The Mission IV lock description above is historical. Node 24 remains the only API writer because PHP and Composer are absent here. Vue 3 with TypeScript and esbuild now powers the Workshop inside the existing browser shell. Build with npm run build in backend before starting Node. Keep the legacy client until Vue reaches feature parity.
+
+Migration versions 1 and 2 run transactionally under a migration table lock. Version 1 is the original idempotent schema. Version 2 adds receipt metadata, per-player revision, one active press and commission per owner, crew membership and opt-in car displays. Do not edit applied migrations. Add another numbered file to the startup list. Rehearse upgrades on a private copy before any live cutover.
+
+Runtime transactions use PostgreSQL repeatable read. Commands lock affected players in UUID order, including the seller or delivery recipient. Conflicting snapshots and deadlocks retry up to four times. Receipt, debit, asset state and settlement commit together. Ordinary reads no longer acquire the global gate. Board score aggregates the current members' completed presses and deliveries.
