@@ -108,25 +108,44 @@ func decode_slot(file:String):
 	if not FileAccess.file_exists(file):return null
 	return decode(JSON.parse_string(FileAccess.get_file_as_string(file)))
 
+# Isolate disk operations so tests can model a short write, failed storage
+# operation or lost acknowledgement without touching a player's slots.
+func _open_stage(path:String) -> FileAccess:
+	return FileAccess.open(path,FileAccess.WRITE)
+
+func _write_stage(file:FileAccess,raw:String) -> bool:
+	if not file.store_string(raw):return false
+	file.flush()
+	return file.get_error()==OK
+
+func _copy_primary(path:String,stage:String) -> Error:
+	return DirAccess.copy_absolute(path,stage)
+
+func _replace(stage:String,destination:String) -> Error:
+	return DirAccess.rename_absolute(stage,destination)
+
 func write(path:String,data:Dictionary) -> bool:
 	if not valid(data):return false
 	var raw=JSON.stringify(encode(data),"",true,true)
-	var f=FileAccess.open(path+".new",FileAccess.WRITE)
+	var stage=path+".new"
+	var f=_open_stage(stage)
 	if not f:return false
-	f.store_string(raw)
-	f.flush()
-	var error=f.get_error()
+	var written=_write_stage(f,raw)
 	f.close()
-	if error!=OK or FileAccess.get_file_as_string(path+".new")!=raw or decode_slot(path+".new")==null:return false
+	if not written or FileAccess.get_file_as_string(stage)!=raw or decode_slot(stage)==null:return false
 	# Never replace a known-good backup with a corrupt primary after recovery.
 	if FileAccess.file_exists(path):
-		var previous=JSON.parse_string(FileAccess.get_file_as_string(path))
+		var original=FileAccess.get_file_as_string(path)
+		if FileAccess.get_open_error()!=OK:return false
+		var previous=JSON.parse_string(original)
 		if previous is Dictionary and numeric(previous.get("version")) and previous.version>VERSION:return false
 		if decode(previous)!=null:
-			if DirAccess.copy_absolute(path,path+".bak.new")!=OK:return false
-			if decode_slot(path+".bak.new")==null:return false
-			if DirAccess.rename_absolute(path+".bak.new",path+".bak")!=OK:return false
-	return DirAccess.rename_absolute(path+".new",path)==OK
+			var backup_stage=path+".bak.new"
+			if _copy_primary(path,backup_stage)!=OK:return false
+			# Even valid JSON may be the wrong snapshot after a failed copy.
+			if FileAccess.get_file_as_string(backup_stage)!=original or decode_slot(backup_stage)==null:return false
+			if _replace(backup_stage,path+".bak")!=OK:return false
+	return _replace(stage,path)==OK
 
 static func numeric(n) -> bool:
 	return (n is float or n is int) and is_finite(n)
