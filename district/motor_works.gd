@@ -1,6 +1,7 @@
 extends RefCounted
 const STATIONS={"Inventory":Vector2(-5,7.4),"Service":Vector2(0,7.4),"Wash":Vector2(5,7.4)}
 
+const INTERIOR=preload("res://district/workshop.gd")
 var world
 
 func _init(district):
@@ -10,6 +11,7 @@ func forecourt():
 	world.building(0,18,24,18,6.8,"455762","M O T O R     W O R K S",true)
 	facade(world.group)
 	workstations()
+	INTERIOR.new(world).build()
 	world.start(0,0)
 	# Work bays
 	for side in [-1,1]:
@@ -37,6 +39,14 @@ func forecourt():
 		world.box(side*9.5,2.2,8.26,.15,4.4,.06,world.CYAN,true)
 		world.box(side*9.5,3.6,6.1,.19,.16,5.1,world.IRON)
 		world.box(side*9.5,3.46,6.1,.1,.11,5,world.CYAN,true)
+		# 80 mm stepped pedestrian verge. Leave the garage driveway flush.
+		world.solid(side*21.,.04,-7.36,19.5,.08,2.87)
+		for i in 13:
+			world.box(side*(12.+1.5*i),.037,-7.36,1.485,.078,2.87,"979691")
+			world.box(side*(12.+1.5*i),.049,-8.77,1.482,.091,.17,"b1ae9e")
+			if i in [3,9]:
+				world.box(side*(12.+1.5*i),.091,-8.37,.91,.022,.46,SEAL)
+				for k in 10:world.box(side*(11.58+1.5*i+k*.09),.109,-8.37,.043,.018,.44,STEEL)
 	# Identification tabs, flush access covers and a continuous walking aisle.
 	for k in 3:
 		var x=(k-1)*4
@@ -79,6 +89,14 @@ func facade(shell):
 	# Paint booth transoms, shutter rails, rubber skirts and safety stops.
 	for bay in [-1,0,1]:
 		var x=bay*6
+		if bay==0:
+			world.box(0,3.8,8.48,5.7,.4,.92,SEAL)
+			world.box(0,3.54,8.33,5.04,.068,.25,WHITE,true)
+			for s in [-1,1]:
+				world.box(s*2.7,1.86,8.68,.083,3.72,.24,world.TRIM)
+				world.box(s*2.59,1.96,8.63,.045,2.94,.04,"71fadc",true)
+			world.label("02    /    SERVICE",0,3.81,7.99,WHITE,.0047,PI)
+			continue
 		world.box(x,1.93,8.73,5.46,3.83,.12,"435360")
 		for i in 13:
 			var y=.21+i*.278
@@ -110,6 +128,28 @@ func facade(shell):
 			for j in 3:world.box(x,.8+j*2.15,8.47,.22,.21,.23,world.TRIM)
 		world.box(side*11.41,2.97,8.78,.78,5.94,.53,SEAL)
 		for j in 32:world.box(side*11.41,.2+.17*j,8.46,.76,.072,.19,STEEL)
+	# Hose conduits and cantilevered maintenance walkways on both wings.
+	for s in [-1,1]:
+		var x=s*10.51
+		world.box(x,4.52,8.17,2.17,.155,1.44,SEAL)
+		world.box(x,5.18,7.53,2.16,.058,.068,STRIPE)
+		for i in 5:
+			var u=x+(i-2)*.49
+			world.box(u,4.86,7.53,.042,.65,.051,STRIPE)
+			if i%2==0:
+				var brace=Basis(Vector3.RIGHT,-.8).scaled_local(Vector3(.082,1.22,.082))
+				world.batches[0].append([Transform3D(brace,Vector3(u,4.,8.09)),Color(STEEL)])
+		for i in 7:
+			world.box(x,4.62,7.59+i*.146,2.11,.041,.08,STEEL)
+		# Offset steel ribs with tall smoked side transoms.
+		for i in 5:
+			var z=11.+3.45*i
+			world.box(s*12.23,3.24,z,.34,6.48,.24,SEAL)
+			world.box(s*12.23,3.76,z+1.6,.062,3.19,2.79,"38505f")
+			for j in 4:
+				world.box(s*12.279,3.77,z+.554+.686*j,.045,2.98,.61,"677e86" if i%2 else "365359")
+			world.box(s*12.34,2.16,z+1.6,.24,.13,2.95,RUST)
+			world.box(s*12.34,4.54,z+1.6,.074,.073,2.95,SEAL)
 	# Ribbed cornice and a run of inset hangar glazing.
 	world.box(0,5.94,8.55,24.32,.28,.92,SEAL)
 	world.box(0,5.82,8.064,22.94,.052,.059,"ffa352",true)
@@ -133,6 +173,11 @@ func workstations():
 			world.box(x+side*1.42,.017,5.57,.37,.012,.067,tint)
 			world.box(x+side*1.49,.018,6.17,.085,.014,1,tint,true)
 		world.stencil(id.to_upper(),x,.04,5.89,tint,.0049)
+		if id=="Service":
+			for s in [-1,1]:
+				world.box(s*1.52,.022,8.84,.077,.022,2.8,tint)
+				for k in 3:world.box(s*.23,.021,7.18+k*.48,.52,.021,.098,tint,false,s*.51)
+			continue
 		world.box(x,.08,8.33,2.7,.16,.54,SEAL)
 		world.solid(x,.6,8.34,2.7,1.2,.6)
 		for side in [-1,1]:
@@ -146,7 +191,6 @@ func workstations():
 		world.box(x,1.57,8.22,.56,.06,.45,tint,true)
 		world.box(x,.64,8.005,.09,.56,.04,tint,true)
 	lockers(STATIONS.Inventory.x)
-	workbench(STATIONS.Service.x)
 	wash_rack(STATIONS.Wash.x)
 	world.flush(48)
 
@@ -159,19 +203,6 @@ func lockers(x):
 			world.box(x+side*.92,y,8.026,.08,.17,.045,world.TRIM)
 			for i in 3:world.box(x+side*.62,y+.08+.04*i,8.03,.28,.019,.035,SEAL)
 		world.box(x+side*.71,1.92,8.31,.88,.082,.55,STRIPE)
-
-func workbench(x):
-	for side in [-1,1]:
-		var u=x+side*.71
-		world.box(u,.53,8.32,.81,.94,.46,"933a28")
-		for i in 5:world.box(u,.31+i*.144,8.06,.75,.035,.07,world.TRIM)
-		world.box(u,1.04,8.26,.83,.09,.58,STEEL)
-		world.box(u,1.5,8.48,.84,.83,.11,SEAL)
-		for i in 5:
-			var v=u+(i-2)*.13
-			world.box(v,1.51+.033*i,8.39,.056,.25+.079*i,.07,WHITE)
-			world.box(v,1.35,8.39,.079,.19,.09,STRIPE)
-		world.box(u,1.96,8.33,.81,.05,.35,"ffbb66",true)
 
 func wash_rack(x):
 	for side in [-1,1]:

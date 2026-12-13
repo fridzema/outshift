@@ -19,6 +19,10 @@ var active_traffic:
 	get:return population.active_traffic
 const MotorWorks=preload("res://district/motor_works.gd")
 const STATIONS=MotorWorks.STATIONS
+const INDOOR=MotorWorks.INTERIOR.STATIONS
+
+func under_cover(point:Vector3) -> bool:
+	return absf(point.x)<12. and point.z>9. and point.z<27.
 
 func reset_props():
 	props.reset()
@@ -151,18 +155,21 @@ func _process(_dt):
 	var ray=-camera.global_basis.z
 	if ray.y>=-.01:return
 	focus=o+ray*(-o.y/ray.y)
+	cutaway(o,focus)
+	tick+=1
+	if not night or tick%6!=1:return
+	refresh_lights()
+
+func cutaway(eye:Vector3,aim:Vector3):
 	for b in blocks:
 		# Protect the actor independently of the velocity-biased look-ahead.
 		# Grow the release volume and hold briefly across small camera reversals.
 		var bounds:AABB=b[1].grow(.72 if b[0].visible else 1.18)
-		if bounds.intersects_segment(o,traffic_center)!=null or bounds.intersects_segment(o,focus)!=null:
+		if bounds.intersects_segment(eye,traffic_center)!=null or bounds.intersects_segment(eye,aim)!=null:
 			b[0].visible=false
 			hidden_until[b[0]]=population.clock+.16
-		elif not b[0].visible and population.clock>=hidden_until.get(b[0],0.):
+		elif not b[0].visible and (get_tree().paused or population.clock>=hidden_until.get(b[0],0.)):
 			b[0].visible=true
-	tick+=1
-	if not night or tick%6!=1:return
-	refresh_lights()
 
 func refresh_lights():
 	lamps.sort_custom(func(a,b):return a[0].distance_squared_to(focus)<b[0].distance_squared_to(focus))

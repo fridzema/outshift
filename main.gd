@@ -1,4 +1,6 @@
 extends Node3D
+const Fleet=preload("src/gameplay/fleet.gd")
+const Market=preload("src/gameplay/market.gd")
 const names=["Vela Compact","Kestrel R320","Atlas Utility"]
 var quality_fps=60 if OS.has_feature("macos") else 30
 var life=preload("career.gd").new()
@@ -76,30 +78,26 @@ func _ready():
 	pilot.position=Vector3(0,.2,4)
 	pilot.collision_mask=3
 	add_child(pilot)
-	for k in 3:
-		var c=load("res://car.gd").new()
-		c.kind=k
-		c.process_mode=PROCESS_MODE_PAUSABLE
-		c.position=Vector3((k-1)*4,.85,0)
-		add_child(c)
-		cars.append(c)
+	for k in 3:spawn_vehicle(k)
 	add_child(audio)
 	audio.attach_district(world)
 	if audio.playing:get_tree().auto_accept_quit=false
 	add_child(ui)
 	checkpoints.enable(self)
 	ui.init(self)
-	state.touch=OS.has_feature("mobile")
+	if OS.has_feature("mobile"):state.touch=true
 	defaults()
 	restore()
 	ui.menu("title")
 
 func _notification(what):
 	if not is_node_ready():return
+	if what==NOTIFICATION_APPLICATION_FOCUS_OUT:
+		ui.release_touch()
 	if what==NOTIFICATION_APPLICATION_PAUSED:
 		checkpoints.suspend(self)
 	elif what==NOTIFICATION_WM_CLOSE_REQUEST:
-		checkpoints.save(self)
+		if checkpoints.dirty:checkpoints.save(self)
 		close_game()
 
 func close_game():
@@ -115,6 +113,86 @@ func glow(col):
 	m.emission=col
 	m.emission_energy_multiplier=3
 	return m
+
+func spawn_vehicle(k:int):
+	var c=load("res://car.gd").new()
+	c.kind=Fleet.KINDS[k]
+	c.set_meta("fleet_index",k)
+	c.process_mode=PROCESS_MODE_PAUSABLE
+	c.position=Vector3((k-1)*4,.85,0)
+	add_child(c)
+	cars.append(c)
+
+func new_session(mode,confirmed=false):
+	if checkpoints.exists(checkpoints.slot(mode)) and not confirmed:
+		ui.menu("replace_"+mode)
+		return
+	checkpoints.select_mode(mode)
+	reset_game(mode)
+	checkpoints.save(self)
+
+func load_session(mode,manual=false,legacy=""):
+	var path=checkpoints.slot(mode,manual) if not legacy else legacy
+	var loaded=preload("career.gd").new()
+	if not path or not loaded.read_save(path) or loaded.data.mode!=mode:
+		say("No valid "+mode+" save")
+		ui.menu(ui.page)
+		return
+	life=loaded
+	checkpoints.select_mode(mode)
+	state=life.data
+	checkpoints.settings(self,false)
+	if OS.has_feature("mobile"):state.touch=true
+	restore()
+	ui.menu("")
+	if manual or legacy:checkpoints.mark()
+	say("Restored   /   "+mode.capitalize())
+
+func leave_session():
+	if checkpoints.dirty and not checkpoints.save(self):return
+	checkpoints.active=false
+	checkpoints.path=""
+	notice=""
+	ui.menu("title")
+
+func tune_input(key):
+	if key=="deadzone":
+		pad.deadzone=.08 if pad.deadzone>.18 else pad.deadzone+.04
+	else:
+		pad.sensitivity=.7 if pad.sensitivity>1.25 else pad.sensitivity+.15
+	checkpoints.settings(self,true)
+	ui.menu(ui.page)
+
+func inspect_owned(i):
+	index=i
+	ui.menu("build")
+
+func trade_car(i,buy):
+	var ok=Market.trade(self,i,buy)
+	say(("Delivered to forecourt" if buy else "Sale completed") if ok else "Check cash, location and free parking")
+	ui.menu("market")
+
+func fit_part(key,sell=false):
+	var c=selected()
+	var ok=near_shop() and at_shop(c.position) and Fleet.transact(state,index,c,key,sell)
+	if ok:checkpoints.save(self)
+	say(("Sold spare" if sell else "Fitted   /   Previous unit stored") if ok else "Check cash or compatibility")
+	ui.menu("build")
+
+func at_shop(p):
+	return Vector2(p.x,p.z).length()<14 or world.under_cover(p)
+
+func garage_car():
+	if car() and at_shop(car().position):return car()
+	var best=null
+	var distance=INF
+	for c in cars:
+		if not c.visible or not at_shop(c.position):continue
+		var d=actor().position.distance_squared_to(c.position)
+		if d<distance:
+			distance=d
+			best=c
+	return best
 
 func defaults():
 	for k in 3:state.cars.append([[(k-1)*4,.85,0],0,[100.,100.,100.,100.,100.,100.],.22,[0,0,0,0,0,0,0,0]])
@@ -142,6 +220,7 @@ func goal():
 	return life.ROUTE[maxi(0,life.gate)]
 
 func dispatch(id):
+	checkpoints.mark()
 	if not id:
 		life.jobs.cancel()
 		say("Delivery cancelled   /   Parts retained")
@@ -156,7 +235,7 @@ func dispatch(id):
 	else:say("Bring the part in your pack")
 	ui.menu("deliveries")
 
-func near_shop():return flat().length()<13
+func near_shop():return flat().length()<13 or world.under_cover(actor().position)
 func selected():return cars[index]
 
 func restore():
@@ -165,8 +244,17 @@ func restore():
 	world.restore_crates(state.shattered)
 	life.gate=-1
 	life.chain=0
-	for k in 3:
+	while cars.size()<state.cars.size():spawn_vehicle(cars.size())
+	while cars.size()>state.cars.size():
+		var old=cars.pop_back()
+		Market.set_active(old,false)
+		old.queue_free()
+	index=0 if state.mode=="career" else 1
+	for k in cars.size():
 		var c=cars[k]
+		var rec=Fleet.record(state,k)
+		Market.set_active(c,rec.status=="owned")
+		Fleet.apply(rec,c)
 		var v=state.cars[k]
 		c.park(vec(v[0]),v[1])
 		c.condition=v[2].duplicate()
@@ -187,6 +275,7 @@ func restore():
 func seat(k):
 	life.jobs.dwell=0.
 	state.seat=k
+	for c in cars:c.occupied=(c==car())
 	pilot.visible=k<0
 	pilot.get_child(0).disabled=k>=0
 	if k>=0:index=k
@@ -199,16 +288,25 @@ func save_game(path=life.PATH):
 	for d in drops:state.drops.append([d.get_meta("key"),arr(d.position)])
 	return life.write(path)
 
-func reset_game():
+func reset_game(mode="sandbox"):
 	var previous=state
 	world.reset_props()
 	life=preload("career.gd").new()
 	state=life.data
 	for key in ["touch","night","quality","assist"]:state[key]=previous[key]
 	defaults()
+	state.mode=mode
+	state.fleet=Fleet.create(mode=="career")
+	if mode=="career":
+		state.cash=180
+		state.cars.append(state.cars[1].duplicate(true))
+		state.cars[0][0]=[0,.85,0]
+		state.cars[1][2]=Fleet.HEALTH.duplicate()
+		state.cars[1][3]=.94
+		state.cars[3][4][5]=1
 	restore()
 	ui.menu("")
-	say("Fresh start   /   Save to replace previous slot")
+	say("Vela keys   /   Collect the Board, then race for $250" if mode=="career" else "Sandbox   /   All three cars unlocked")
 
 func settings():
 	var night=state.night
@@ -233,6 +331,7 @@ func settings():
 
 func toggle(k):
 	state[k]=!state[k]
+	checkpoints.settings(self,true)
 	settings()
 	ui.menu(ui.page)
 
@@ -275,32 +374,41 @@ func item(k,op):
 			if ok:drop(k,actor().position+actor().basis.x*(1.9 if car() else .8)+Vector3.UP*.5)
 		"Store","Take":ok=life.transfer(k,op=="Store")
 		_:ok=life.trade(k,op=="Buy")
+	if ok:checkpoints.mark()
 	say(op+"  /  "+k if ok else "Check stock, space or cash")
 	var offset=ui.panel.get_parent().scroll_vertical
 	ui.menu("pack")
 	ui.panel.get_parent().set_deferred("scroll_vertical",offset)
 
 func fit_tires(key):
-	var ok=near_shop() and TireShop.swap(state,selected(),key)
+	var ok=near_shop() and selected().visible and at_shop(selected().position) and TireShop.swap(state,selected(),key)
 	say("Tires installed   /   Previous set stored" if ok else "Check cash or location")
 	if ok:checkpoints.save(self)
 	ui.menu("tires")
 
 func install(i):
+	if not selected().visible or not at_shop(selected().position) or not near_shop():return
+	if state.mode=="career" and selected().condition[0]<=0 and i in [8,10]:
+		say("Seized engine   /   Fit a replacement first")
+		ui.menu("build")
+		return
 	var done=life.service(selected(),i)
 	say("Service complete" if done else "Check funds or condition")
-	if done:checkpoints.save(self)
+	if done:
+		Fleet.log_event(Fleet.record(state,index),"Service "+life.COMPONENTS[i-10] if i>=10 else ("Wash" if i==9 else ("Overhaul" if i==8 else life.PARTS[i])))
+		checkpoints.save(self)
 	if done and i==9:burst(selected().position+Vector3.UP*2,true)
 	ui.menu("shop")
 func cycle():
-	for j in 3:
-		index=(index+1)%3
-		if selected().position.length()<14:break
+	for j in cars.size():
+		index=(index+1)%cars.size()
+		if selected().visible and at_shop(selected().position):break
 	ui.menu("shop")
 
 func closest(list,dist):
 	var best=null
 	for b in list:
+		if not b.visible:continue
 		var d=actor().position.distance_to(b.position)
 		if d<dist:
 			dist=d
@@ -308,6 +416,7 @@ func closest(list,dist):
 	return best
 
 func salvage(id,p,broken=false):
+	checkpoints.mark()
 	if broken:
 		if world.crates.has(id):return # Restored before the deferred signal arrived.
 		if not id in state.shattered:state.shattered.append(id)
@@ -317,6 +426,8 @@ func salvage(id,p,broken=false):
 	drop(k,p+Vector3.UP*1.1)
 
 func context():
+	for key in world.INDOOR:
+		if flat().distance_to(world.INDOOR[key])<2.:return key
 	for key in world.STATIONS:
 		if flat().distance_to(world.STATIONS[key])<2.:return key
 	if closest(world.benches,1.9):return "Bench"
@@ -333,7 +444,7 @@ func prompt():
 	var b=closest(drops,2.)
 	if b:return "E   Collect "+b.get_meta("key")
 	var use=context()
-	if use in world.STATIONS:return "E    "+use+" station"
+	if use in world.STATIONS or use in world.INDOOR:return "E    "+use+" station"
 	if use=="Bench":return "E    Workbench & locker"
 	if use:return "E    Search crate"
 	var c=closest(cars,4.7)
@@ -358,6 +469,7 @@ func interact():
 				life.gate=-1
 				life.chain=0
 				seat(-1)
+				checkpoints.mark()
 				return
 		say("Doors blocked")
 	else:
@@ -365,18 +477,28 @@ func interact():
 		if b:
 			var key=b.get_meta("key")
 			if life.change(key,1):
+				checkpoints.mark()
+				if pilot.has_method("gesture"):pilot.gesture()
 				drops.erase(b)
 				b.queue_free()
 				say("+ "+key)
 			else:say("Pack full")
 			return
 		var use=context()
-		if use=="Inventory":return action("pack")
+		if use in ["Inventory","Parts"]:return action("pack")
+		if use in world.INDOOR:
+			var target=garage_car()
+			if not target:
+				say("Park a car at Motor Works")
+				return
+			index=cars.find(target)
+			ui.menu({"Inspect":"build","Repair":"shop","Tires":"tires","Detail":"wash"}[use])
+			return
 		if use=="Service":return action("shop")
 		if use=="Wash":
-			var nearby=closest(cars,14.)
+			var nearby=garage_car()
 			if nearby:
-				index=nearby.kind
+				index=cars.find(nearby)
 				ui.menu("wash")
 			else:say("Park a car at Motor Works")
 			return
@@ -387,10 +509,11 @@ func interact():
 			return
 		var c=closest(cars,4.7)
 		if c:
-			seat(c.kind)
-			say(names[index] if state.touch else names[index]+"   /   W accelerate    S brake    R race")
+			seat(cars.find(c))
+			checkpoints.mark()
+			say(names[c.kind] if state.touch else names[c.kind]+"   /   W accelerate    S brake    R race")
 
-func tow(c):
+func free_bay(c):
 	# Check the full parking space down to the tires, including loose parts.
 	var query=PhysicsShapeQueryParameters3D.new()
 	query.shape=BoxShape3D.new()
@@ -402,16 +525,26 @@ func tow(c):
 			var x=((c.kind+i)%3-1)*4
 			query.transform=Transform3D(Basis(),Vector3(x,1.15,z))
 			if not space.intersect_shape(query,1).is_empty():continue
-			c.park(Vector3(x,c.spec.height,z),0.)
-			life.gate=-1
-			life.chain=0
-			shake=0.
-			camera(1.,true)
-			say("Back at Motor Works" if state.touch else "Back at Motor Works   /   G  Workshop")
-			return
+			return Vector3(x,c.spec.height,z)
+	return null
+
+func tow(c):
+	var bay=free_bay(c)
+	if bay!=null:
+		c.park(bay,0.)
+		checkpoints.mark()
+		life.gate=-1
+		life.chain=0
+		shake=0.
+		camera(1.,true)
+		say("Back at Motor Works" if state.touch else "Back at Motor Works   /   G  Workshop")
+		return
 	say("Garage bays occupied   /   Try again later")
 
 func action(id):
+	if not checkpoints.active and checkpoints.prefix:
+		if id=="pause":ui.menu("title")
+		return
 	if id=="map" and ui.page in ["","map"]:
 		ui.menu("" if ui.page=="map" else "map")
 		return
@@ -421,10 +554,15 @@ func action(id):
 	match id:
 		"save":
 			if not checkpoints.active:return
-			say("Saved" if save_game() else "Write failed")
+			say("Saved" if save_game(checkpoints.slot(state.mode,true)) else "Write failed")
 			ui.menu("")
 		"load","resume_auto":
-			var path=life.PATH if id=="load" else checkpoints.path
+			if id=="load":
+				if not checkpoints.exists(checkpoints.slot(state.mode,true)):
+					say("No manual save")
+					return
+				return ui.menu("load_"+state.mode)
+			var path=checkpoints.path
 			if path and life.read_save(path):
 				if OS.has_feature("mobile"):life.data.touch=true
 				restore()
@@ -439,9 +577,10 @@ func action(id):
 		"use":interact()
 		"shop":
 			if near_shop() and (car().linear_velocity if car() else pilot.velocity).length()<2:
-				var c=closest(cars,14.)
+				var c=garage_car()
+				if not c and state.mode=="career":return ui.menu("market")
 				if c:
-					index=c.kind
+					index=cars.find(c)
 					notice=""
 					ui.menu("shop")
 			else:say("Stop at G   /   Motor Works")
@@ -498,6 +637,10 @@ func _physics_process(dt):
 	var c=car()
 	var motion=pad.motion(c!=null)
 	if c:
+		var rec=Fleet.record(state,int(state.seat))
+		var metres=c.linear_velocity.length()*dt
+		rec.km+=metres*.001
+		if metres>.002 or c.impact>0:checkpoints.mark()
 		var hold=life.gate>=0 and life.timer<0
 		c.throttle=0. if hold else -motion.y
 		c.steer=motion.x
@@ -519,6 +662,7 @@ func _physics_process(dt):
 	else:
 		var v=Vector3(motion.x,0,motion.y).limit_length().rotated(Vector3.UP,yaw)
 		pilot.walk(v*(5.8+life.level("Fitness")*.25 if pad.sprint() else 3.),dt)
+		if pilot.velocity.length()>.1:checkpoints.mark()
 		life.data.xp.Fitness+=dt*pilot.velocity.length()*.15
 		if pilot.position.y < -3:
 			pilot.position=Vector3(0,1,5)
@@ -533,6 +677,8 @@ func inspect_car():
 	rig.orbit=wrapf(rig.orbit+PI/2,-PI,PI)
 
 func _process(dt):
+	checkpoints.tick(self,dt)
+	if state.night:rain.emitting=not world.under_cover(actor().position)
 	camera(dt)
 	if not ui.page:
 		expiry-=dt

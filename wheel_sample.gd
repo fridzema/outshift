@@ -7,6 +7,7 @@ var lateral_n:float
 var slip_angle:float
 var ratio:float
 var steering:float
+var center_y:float
 var torque:float
 var brake:float
 

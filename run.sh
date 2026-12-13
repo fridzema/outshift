@@ -14,8 +14,11 @@ for engine in "$PWD/.godot/runtime/Godot.app/Contents/MacOS/Godot" /Applications
 			*" --import "*|*" --main-pack "*|*" --editor "*) ;;
 			*)
 				icon=$(sed -n 's|^path="res://\(.*\)"$|\1|p' outshift.svg.import)
-				model=assets/vehicles/kestrel.glb
-				if [ ! -s "$icon" ] || [ outshift.svg -nt "$icon" ] || { [ -f "$model" ] && ! find .godot/imported -name 'kestrel.glb-*.scn' -newer "$model" 2>/dev/null | grep -q .; }; then
+				stale=false
+				for model in assets/vehicles/*.glb; do
+					if ! find .godot/imported -name "$(basename "$model")-*.scn" -newer "$model" 2>/dev/null | grep -q .; then stale=true; fi
+				done
+				if [ ! -s "$icon" ] || [ outshift.svg -nt "$icon" ] || [ "$stale" = true ]; then
 					"$engine" --headless --import
 					test -s "$icon"
 				fi

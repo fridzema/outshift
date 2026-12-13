@@ -90,6 +90,28 @@ func run():
 	g.cam.look_at(Vector3(0,1.3,1.8))
 	for i in 5:await process_frame
 	await snap("facade")
+	g.seat(-1)
+	g.pilot.position=Vector3(2.65,.2,16)
+	c.park(Vector3(0,.68,16),PI)
+	g.cam.position=Vector3(8,15,7)
+	g.cam.look_at(Vector3(0,0,17))
+	for i in 7:await process_frame
+	await snap("interior")
+	g.pilot.position=Vector3(-2,.1,-3)
+	g.cam.position=Vector3(-4,2,-6.5)
+	g.cam.look_at(Vector3(-2,.95,-3))
+	for i in 5:await process_frame
+	await snap("walking")
+	g.state.night=false
+	g.settings()
+	g.cam.position=Vector3(9,10,-16)
+	g.cam.look_at(Vector3(0,1.3,1.8))
+	for i in 6:await process_frame
+	await snap("yard_day")
+	g.state.night=true
+	g.settings()
+	g.seat(1)
+	c.park(Vector3(0,.62,0),0.)
 	for quality in [true,false]:
 		var duration=int(OS.get_environment("EXTRA_FRAMES"))
 		if duration<=0:break
@@ -108,6 +130,20 @@ func run():
 		process_frame.connect(sample)
 		for i in duration:await process_frame
 		report()
+	g.set_process(true)
+	g.ui.hud.show()
+	g.ui.menu("title")
+	g.camera(1.,true)
+	for j in 4:await process_frame
+	await snap("title")
+	g.new_session("career")
+	g.ui.menu("market")
+	g.camera(1.,true)
+	for j in 5:await process_frame
+	await snap("market")
+	g.ui.menu("build")
+	for j in 4:await process_frame
+	await snap("build")
 	g.close_game()
 
 func report():

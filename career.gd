@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Fleet=preload("src/gameplay/fleet.gd")
 const Stock=preload("src/gameplay/stock.gd")
 const Service=preload("src/gameplay/service.gd")
 const SaveStore=preload("src/persistence/save_store.gd")
@@ -13,7 +14,7 @@ const ROUTE = [Vector2(0,-16),Vector2(90,-16),Vector2(90,-106),Vector2(0,-106),V
 const MODELS=SaveStore.MODELS
 var store=SaveStore.new(ROUTE.size())
 var splits=[]
-var data = {"tires":{},"pace":{},"jobs":{"active":"","clean":true,"completed":0},"version":1,"opened":[],"shattered":[],"cash":320,"bag":{"Wrench":1,"Meter":1,"Wire":1,"Bolt":2,"Soap":1},"locker":{},"xp":{"Driving":0.0,"Mechanics":0.0,"Engineering":0.0,"Fitness":0.0},"best":0.0,"night":true,"quality":true,"assist":true,"touch":false,"cars":[],"drops":[],"seat":-1,"pos":[0,0.2,4]}
+var data = {"mode":"sandbox","fleet":Fleet.create(false),"tires":{},"pace":{},"jobs":{"active":"","clean":true,"completed":0},"version":1,"opened":[],"shattered":[],"cash":320,"bag":{"Wrench":1,"Meter":1,"Wire":1,"Bolt":2,"Soap":1},"locker":{},"xp":{"Driving":0.0,"Mechanics":0.0,"Engineering":0.0,"Fitness":0.0},"best":0.0,"night":true,"quality":true,"assist":true,"touch":false,"cars":[],"drops":[],"seat":-1,"pos":[0,0.2,4]}
 var jobs=preload("dispatch.gd").new()
 var gate = -1
 var timer = 0.0
@@ -40,14 +41,14 @@ func record(kind):
 	return data.pace.get(MODELS[kind],[]) if kind>=0 else []
 
 func split_text():
-	var previous=record(int(data.seat))
+	var previous=record(Fleet.KINDS[int(data.seat)])
 	if previous.is_empty():return "SET A FIRST TIME"
 	if gate<=0 or splits.is_empty():return "CAR BEST    %.2f s"%previous[-1]
 	return "SPLIT %02d    %+.2f s   vs best"%[gate,splits[-1]-previous[gate-1]]
 
 func finish_run():
 	gate=-1
-	var kind=int(data.seat)
+	var kind=Fleet.KINDS[int(data.seat)] if data.seat>=0 else -1
 	var previous=record(kind)
 	var personal=previous.is_empty() or timer<previous[-1]
 	if personal and kind>=0 and splits.size()==ROUTE.size():

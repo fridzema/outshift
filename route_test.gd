@@ -56,8 +56,14 @@ func run():
 
 # Wall-clock render intervals, independent of the fixed simulation timer.
 var last_frame=0
+var draws=0.
+var physics_ms=0.
+var memory=0.
 var intervals=PackedFloat64Array()
 func sample_frame():
+	draws+=Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+	physics_ms+=1000.*Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)
+	memory=maxf(memory,Performance.get_monitor(Performance.MEMORY_STATIC))
 	var now=Time.get_ticks_usec()
 	if last_frame:intervals.append((now-last_frame)/1000.)
 	last_frame=now
@@ -71,5 +77,6 @@ func report_frames():
 	intervals.sort()
 	var n=intervals.size()
 	print(RenderingServer.get_video_adapter_name()," / ",RenderingServer.get_current_rendering_method())
+	print("seconds %.2f median %.2f ms mean draws %.1f physics monitor %.3f ms static %.1f MB"%[total*.001,intervals[n/2],draws/(n+1),physics_ms/(n+1),memory/1e6])
 	print("%d frames, %.2f fps, p95 %.2f ms, p99 %.2f ms, max %.2f ms, %d over 33.33 ms"%[
 		n,1000.*n/total,intervals[int(n*.95)],intervals[int(n*.99)],intervals[n-1],slow])

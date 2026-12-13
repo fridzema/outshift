@@ -34,7 +34,7 @@ func choose(action: Callable):
 func run():
 	game = GAME.instantiate()
 	root.add_child(game)
-	choose(game.ui.menu.bind(""))
+	choose(game.new_session.bind("sandbox"))
 	var start = game.pilot.position
 	game.pad.stick = Vector2(.6,0)
 	for i in 35:await physics_frame
@@ -101,7 +101,8 @@ func run():
 
 	# Searching a second crate empties it without destroying its body.
 	game.salvage(SEARCHED,game.world.crates[SEARCHED].position)
-	var slot = "res://.godot/acceptance-%s-%s.json" % [OS.get_process_id(),Time.get_ticks_usec()]
+	var prefix = "res://.godot/acceptance-%s-%s-" % [OS.get_process_id(),Time.get_ticks_usec()]
+	var slot = prefix+"sandbox-auto.json"
 	var saved = game.save_game(slot)
 	assert(saved)
 	var expected = game.state.duplicate(true)
@@ -112,10 +113,12 @@ func run():
 	game = GAME.instantiate()
 	root.add_child(game)
 	assert(game.car() == null and game.cars[1].mods[0] == 0)
-	var loaded = game.life.read_save(slot)
+	game.checkpoints.prefix=prefix
+	game.ui.menu("title")
+	choose(game.load_session.bind("sandbox"))
+	var loaded = game.checkpoints.active and game.ui.page==""
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(slot))
 	assert(loaded)
-	game.restore()
 	assert(game.state.cash == expected.cash and game.state.seat == 1)
 	assert(game.car().position.is_equal_approx(parked))
 	assert(game.car().mods[0] == 1 and game.car().condition.min() == 100 and game.car().dirt == 0)
@@ -131,7 +134,7 @@ func run():
 	assert(game.drops.size() == count+2)
 	for skill in expected.xp:
 		assert(is_equal_approx(game.state.xp[skill],expected.xp[skill]))
-	choose(game.ui.menu.bind(""))
+	assert(game.ui.page=="")
 	game.pad.holds.Gas = true
 	for i in 180:await physics_frame
 	assert(game.car().linear_velocity.length() > 5)

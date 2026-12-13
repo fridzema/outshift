@@ -8,6 +8,7 @@ const KEYS={"map":KEY_M,"use":KEY_E,"pack":KEY_I,"shop":KEY_G,"race":KEY_R,"paus
 const PAD={"map":JOY_BUTTON_DPAD_RIGHT,"use":JOY_BUTTON_A,"pack":JOY_BUTTON_Y,"shop":JOY_BUTTON_X,"race":JOY_BUTTON_DPAD_UP,"pause":JOY_BUTTON_START,"tow":JOY_BUTTON_BACK}
 var controller=0
 var deadzone=.12
+var sensitivity=1.
 
 func _init():
 	select_connected()
@@ -58,6 +59,7 @@ func axis(a):
 func down(k):return float(Input.is_key_pressed(k))
 func motion(driving):
 	var x=axis(JOY_AXIS_LEFT_X)+down(KEY_D)-down(KEY_A)+stick.x
+	if driving:x*=sensitivity
 	var gas=axis(JOY_AXIS_TRIGGER_RIGHT)-axis(JOY_AXIS_TRIGGER_LEFT)+int(holds.get("Gas",false))-int(holds.get("Rev",false))
 	var y=down(KEY_S)-down(KEY_W)+( -gas if driving else axis(JOY_AXIS_LEFT_Y)+stick.y)
 	return Vector2(clampf(x,-1,1),clampf(y,-1,1))

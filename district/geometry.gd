@@ -70,11 +70,25 @@ func label(t,x,y,z,c,size=0.012,angle=0.0):
 
 func building(x,z,w,d,h,c,title="",shop=false):
 	start(x,z)
-	solid(x,h*.5,z,w,h,d)
+	if shop:
+		# Continuous opening 5.3 metres wide through the middle roller shutter.
+		solid(x,h*.5,z+d*.5-.16,w,h,.32)
+		for s in [-1,1]:
+			solid(x+s*(w*.5-.16),h*.5,z,.32,h,d)
+			solid(x+s*7.325,h*.5,z-d*.5,9.35,h,.59)
+	else:
+		solid(x,h*.5,z,w,h,d)
 	blocks.append([group,AABB(Vector3(x-w*.5,0,z-d*.5),Vector3(w,h+.7,d))])
-	box(0,h*.5,0,w,h,d,c)
+	if shop:
+		box(0,h*.5,d*.5-.16,w,h,.32,c)
+		for s in [-1,1]:
+			box(s*(w*.5-.16),h*.5,0,.32,h,d,c)
+			box(s*7.325,h*.5,-d*.5,9.35,h,.45,c)
+		box(0,h-.5*(h-3.85),-d*.5,5.4,h-3.85,.45,c)
+	else:
+		box(0,h*.5,0,w,h,d,c)
 	box(0,h,0,w+.3,.23,d+.3,IRON)
-	box(0,1.1,0,w+.1,2.2,d+.1,"43535a")
+	if not shop:box(0,1.1,0,w+.1,2.2,d+.1,"43535a")
 	for side in [-1,1]:
 		var f=side*d*.5
 		box(0,h+.25,f,w,.4,.19,TRIM)
@@ -85,7 +99,7 @@ func building(x,z,w,d,h,c,title="",shop=false):
 			box(w*.5*side,h-2,n*3-d*.5-1.42,.12,1.2,2.42,rng_pick())
 		for n in range(1,int(w/3)):
 			var u=n*3-w*.5
-			box(u,h*.5,f,.18,h,.22,IRON)
+			if not shop or side>0 or u!=0:box(u,h*.5,f,.18,h,.22,IRON)
 			for row in range(5,int(h),3):
 				box(u-1.42,row,f,2.48,1.6,.19,"162332")
 				box(u-1.42,row,f+side*.11,2.14,1.35,.04,rng_pick(),rng.randf()<.28)
@@ -93,6 +107,7 @@ func building(x,z,w,d,h,c,title="",shop=false):
 				box(u-1.42,row-.84,f,2.48,.13,.5,TRIM)
 		if title!="":
 			for j in [-1,0,1]:
+				if shop and side<0 and j==0:continue
 				var u=j*6
 				box(u,1.9,f,5.6,3.8,.34,IRON)
 				box(u,1.85,f,5.1,3.65,.4,"426375" if shop else "667882")
@@ -138,15 +153,34 @@ func container(x,z,y,c):
 		label("NORTH   /   LINE",0,y+1.35,side*1.39,"f1efdf",.005,PI if side<0 else 0)
 	flush(85)
 
+var canopy:ArrayMesh
+
 func tree(x,z):
 	start(x,z)
 	trees.append(group)
-	box(0,1.3,0,.28,2.6,.31,"564e44")
+	var close=absf(x)<33. and absf(z+4.8)<.01
+	if close:
+		if not canopy:canopy=preload("res://district/canopy.gd").generate()
+		var tree_mesh=MeshInstance3D.new()
+		tree_mesh.mesh=canopy
+		tree_mesh.rotation.y=x*1.516
+		tree_mesh.scale=Vector3.ONE*(.93+.18*cos(x))
+		tree_mesh.visibility_range_end=65
+		group.add_child(tree_mesh)
+		box(0,.083,0,1.72,.16,1.72,IRON)
+		for s in [-1,1]:
+			box(s*.81,.162,0,.114,.24,1.72,"98978b")
+			box(0,.162,s*.81,1.72,.24,.114,"98978b")
+		solid(x,.122,z,1.72,.244,1.72)
+		solid(x,1.44,z,.32,2.88,.32)
+	else:box(0,1.3,0,.28,2.6,.31,"564e44")
+	# Consume the original draws for every tree to keep the district seed stable.
 	for i in 22:
 		var s=rng.randf_range(.66,1.6)
 		var u=rng.randf_range(-1.25,1.25)
 		var v=rng.randf_range(-1.25,1.25)
 		var a=Basis(Vector3.UP,rng.randf()*6).rotated(Vector3.RIGHT,rng.randf())
+		if close:continue
 		batches[0].append([Transform3D(a.scaled_local(Vector3(s,s,s)),Vector3(u,4.7-abs(u)-abs(v),v)), Color(["455d48","556b41","788341","314b3d"][i%4])])
 	flush(75)
 

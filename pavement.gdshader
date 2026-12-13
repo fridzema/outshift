@@ -34,6 +34,38 @@ void fragment() {
 	ROUGHNESS = mix(.84,.24+.19*grit+.18*walk,wet)-.13*water;
 	METALLIC = .12*wet;
 	vec2 ripple = vec2(grit-.5,texture(grain,p.yx*.113).r-.5);
+	// Narrow asphalt repairs, jagged sealed joints and aggregate wear.
+	// Use a shared grain sample to break the edges at road scale.
+	if (road>0. && abs(p.x)<35. && abs(p.y+16.)<7.) {
+		vec2 local = vec2(mod(p.x+5.,11.)-5.5,p.y+16.);
+		float split=abs(local.x+.37*sin(local.y*1.4)+.27*grit+.29*patch-.31);
+		float tar=1.-smoothstep(.017,.046,split);
+		vec2 repair=abs(local-vec2(2.4,2.1))-vec2(1.13,1.88);
+		float seal=1.-smoothstep(-.032,.04,max(repair.x,repair.y)+.24*(grit-.5));
+		ALBEDO*=1.-.39*tar-.18*seal;
+		ROUGHNESS+=.08*seal-.07*tar;
+	}
+	bool indoor=abs(p.x)<11.86 && p.y>9. && p.y<26.85;
+	if (indoor) {
+		// Dry epoxy floor with aggregate, tire shadows and anti-slip wash tile.
+		vec2 uv=abs(fract(p*vec2(.33333,.25)+.5)-.5);
+		float groove=1.-smoothstep(.003,.011,min(uv.x,uv.y));
+		float marks=(1.-smoothstep(.04,.44,abs(abs(p.x)-.86)))*(1.-smoothstep(17.,21.,p.y));
+		float pit=1.-smoothstep(1.2,1.44,abs(p.x));
+		float channels=1.-smoothstep(2.81,3.21,abs(p.y-16.));
+		float grime=clamp(.19*groove+.36*marks+.29*pit*channels+.23*patch,0.,.77);
+		float ao=smoothstep(.04,1.91,min(11.9-abs(p.x),26.6-p.y));
+		float ambient=.43+.57*ao;
+		float wash=(1.-smoothstep(2.09,2.16,abs(p.x-7.)))*(1.-smoothstep(5.41,5.51,abs(p.y-17.)));
+		vec2 tile=abs(fract(p*2.)-.5);
+		float grout=1.-smoothstep(.012,.036,min(tile.x,tile.y));
+		vec3 coat=mix(vec3(.41,.48,.51),vec3(.16,.42,.49)*(1.-.43*grout),wash);
+		ALBEDO=ambient*coat*(1.-grime)*(.83+.31*grit);
+		ROUGHNESS=.35+.26*grit-.18*wash;
+		METALLIC=.075;
+		water=wash*smoothstep(.41,.74,patch+.12*grit);
+		ripple*=.56;
+	}
 	// Polished concrete, compressed rubber tracks, expansion joints and oil
 	// patches. Blend the roughness toward the drains rather than tiling a decal.
 	vec2 apron_edge = abs(p-vec2(0.,1.))-vec2(7.,7.7);
@@ -72,7 +104,7 @@ void fragment() {
 	}
 	// Expanding rain rings perturb the reflected light only on nearby puddles.
 	float close_view=1.-smoothstep(17.,32.,length(CAMERA_POSITION_WORLD-world));
-	if (water*close_view>.01) {
+	if (!indoor && water*close_view>.01) {
 		vec2 cell=p*1.7;
 		float seed=fract(dot(floor(cell),vec2(.75487766,.56984029)));
 		vec2 radial=fract(cell)-.5+.23*(fract(seed*vec2(7.,11.))-.5);
@@ -101,6 +133,18 @@ void fragment() {
 		float mask = (1.-smoothstep(2.,2.77,abs(offset.x)))/(1.+offset.y*offset.y*.83);
 		vec3 window = mix(vec3(1.,.43,.17),vec3(.12,.78,.85),smoothstep(-4.,-2.,mirror.x));
 		shine+=apron*mask*window*.59;
+	}
+	// Project the facade cornice and two rows of roof lights into puddles.
+	// A fixed plane intersection keeps this branch local to Motor Works.
+	if (p.y<8.5 && p.y>-23. && abs(p.x)<26. && eye.z<-.1 && wet>0.) {
+		vec3 ray=eye*((8.55-p.y)/-eye.z);
+		vec2 q=vec2(p.x-ray.x,ray.y)+ripple*.91;
+		float frame=1.-smoothstep(11.2,12.1,abs(q.x));
+		float cornice=1.-smoothstep(.015,.31,abs(q.y-5.79));
+		float lintel=1.-smoothstep(.14,.83,abs(q.y-4.9));
+		float glazing=1.-smoothstep(.07,.36,abs(q.y-6.29));
+		float dividers=1.-smoothstep(.27,.39,abs(mod(q.x+.39,.78)-.39));
+		shine+=frame*(vec3(.76,.27,.12)*cornice+vec3(.09,.49,.5)*dividers*(glazing+lintel));
 	}
 	EMISSION = shine*(1.-.84*gravel)*wet*(.22+water)*(.34+grit)*(.71+.29*road);
 }

@@ -1,95 +1,7 @@
-"""Generate editable Kestrel source and its game mesh. See README.md."""
 from pathlib import Path
-from math import cos,sin,pi,exp,sqrt
-import bpy
-from mathutils import Vector
-
-HERE=Path(__file__).resolve().parent
-bpy.ops.wm.read_factory_settings(use_empty=True)
-bpy.context.preferences.filepaths.save_version=0
-# Design coordinates in Godot metres, nose at -Z; convert once on mesh creation.
-materials={}
-def material(name,hex_color,metal=0.,rough=.35,emission=0.):
-    m=bpy.data.materials.new(name)
-    m.use_nodes=True
-    c=tuple((int(hex_color[i:i+2],16)/255.)**2.2 for i in [0,2,4])+(1.,)
-    m.diffuse_color=c
-    p=m.node_tree.nodes.get('Principled BSDF')
-    p.inputs['Base Color'].default_value=c
-    p.inputs['Metallic'].default_value=metal
-    p.inputs['Roughness'].default_value=rough
-    if emission:
-        p.inputs['Emission Color'].default_value=c
-        p.inputs['Emission Strength'].default_value=emission
-    materials[name]=m
-material('Enamel','ff5022',.46,.21)
-material('Glazing','1d3448',.52,.11)
-material('Carbon','181c22',.24,.39)
-material('Intake','0b1014',.03,.58)
-material('Alloy','bbc3cc',.72,.23)
-material('Wheel','b3bfc9',.71,.23)
-material('Rubber','17191f',0,.74)
-material('Brake','ff1533',.1,.24,2)
-material('LED','ceefff',.1,.18,4)
-material('Left','ffa129',.1,.21,.3)
-material('Right','ffa129',.1,.21,.3)
-material('Caliper','f1bd45',.22,.3)
-E,G,C,I,A,W='Enamel','Glazing','Carbon','Intake','Alloy','Wheel'
-verts=[]; faces=[]; slots=[]; smooth=[]
-def point(p):
-    verts.append((p[0],-p[2],p[1]))
-    return len(verts)-1
-def face(m,indices,soft=True):
-    faces.append(indices); slots.append(m); smooth.append(soft)
-def grid(m,rows,flip=False,soft=True):
-    old=None
-    for row in rows:
-        new=[point(p) for p in row]
-        if old:
-            for j in range(len(new)-1):
-                f=[old[j],old[j+1],new[j+1],new[j]]
-                face(m if isinstance(m,str) else m[j],f[::-1] if flip else f,soft)
-        old=new
-def finish(name,loc=(0,0,0)):
-    mesh=bpy.data.meshes.new(name)
-    mesh.from_pydata(verts,[],faces)
-    obj=bpy.data.objects.new(name,mesh)
-    bpy.context.collection.objects.link(obj)
-    obj.location=(loc[0],-loc[2],loc[1])
-    keys=list(dict.fromkeys(slots))
-    for k in keys:mesh.materials.append(materials[k])
-    mesh.update()
-    uv=mesh.uv_layers.new(name='Planar')
-    for f,m,soft in zip(mesh.polygons,slots,smooth):
-        f.use_smooth=soft
-        f.material_index=keys.index(m)
-        axis=max(range(3),key=lambda j:abs(f.normal[j]))
-        for li in f.loop_indices:
-            p=mesh.vertices[mesh.loops[li].vertex_index].co
-            uv.data[li].uv=(.5+.2*p[(axis+1)%3],.5+.2*p[(axis+2)%3])
-    print(name,len(mesh.polygons),'polygons')
-    verts.clear(); faces.clear(); slots.clear(); smooth.clear()
-    return obj
-
-def tube(m,path,r,n=6):
-    pts=list(map(Vector,path))
-    rings=[]
-    for j,p in enumerate(pts):
-        d=(pts[min(j+1,len(pts)-1)]-pts[max(j-1,0)]).normalized()
-        if j==0: u=d.orthogonal()
-        v=d.cross(u).normalized()
-        u=v.cross(d).normalized()
-        rings.append([p+r*(u*cos(i*2*pi/n)+v*sin(i*2*pi/n)) for i in range(n+1)])
-    grid(m,rings)
-def box(m,p,size,angle=0):
-    x,y,z=p; w,h,d=[q*.5 for q in size]
-    ids=[point((x+a*cos(angle)+c*sin(angle),y+b,z+c*cos(angle)-a*sin(angle))) for c in (-d,d) for b in (-h,h) for a in (-w,w)]
-    for q in [(0,2,3,1),(4,5,7,6),(0,1,5,4),(2,6,7,3),(0,4,6,2),(1,3,7,5)]:
-        face(m,[ids[k] for k in q],False)
-def lerp(z,keys):
-    for (a,x),(b,y) in zip(keys,keys[1:]):
-        if z<=b:return x+(y-x)*(z-a)/(b-a)
-    return keys[-1][1]
+import sys
+sys.path.insert(0,str(Path(__file__).parent))
+from coachwork import *
 def width(z):
     return .895+.063*exp(-((abs(z)-1.36)/.5)**2)-.078*(abs(z)/2.24)**10
 def deck(z):
@@ -160,6 +72,9 @@ box(A,(0,-.157,2.26),(.434,.108,.016))
 for j in range(7):box(C,(-.157+.052*j,-.157,2.271),(.026,.061,.008))
 for s in [-1,1]:box(C,(s*.62,.327,2.03),(.042,.112,.12))
 tube(C,[(-.91,.427,2.077),(-.725,.389,2.042),(0,.38,2.018),(.725,.389,2.042),(.91,.427,2.077)],.036,8)
+badge("R320",.55,-.094,2.25,.046)
+# Trim and roof fin.
+tube(C,[(0,.737,.609),(0,.837,.689),(0,.749,.704)],.019)
 finish('Shell')
 
 # Nose module remains separately addressable for collision deformation.
@@ -179,42 +94,4 @@ for s in [-1,1]:
     tube(A,[(0,-.031,-2.256),(s*.057,.007,-2.256)],.009)
 finish('Fascia')
 
-# Lathed tire, drilled brake disc, stepped rim and ten swept spokes.
-def lathe(m,profile,steps=40):
-    grid(m,[[(x,r*cos(a),r*sin(a)) for r,x in profile] for a in [k*2*pi/steps for k in range(steps+1)]],True)
-profile=[(.234,-.125),(.296,-.126),(.319,-.117),(.33,-.093)]
-for x in [-.062,0,.062]:profile.extend([(.33,x-.005),(.325,x),(.33,x+.005)])
-profile.extend([(.33,.093),(.319,.117),(.296,.126),(.234,.125)])
-lathe('Rubber',profile)
-lathe(C,[(.234,.123),(.232,-.123),(.001,-.123)])
-lathe(W,[(.211,.117),(.217,.13),(.23,.13),(.239,.124),(.241,.105)])
-lathe(C,[(.001,.051),(.202,.05),(.201,.025)])
-lathe(A,[(.111,.069),(.18,.069),(.188,.062)])
-lathe(W,[(.001,.104),(.058,.109),(.066,.099)])
-for j in range(10):
-    a=j*pi/5
-    def spoke(x,r,t):return (x,r*cos(a+t),r*sin(a+t))
-    for k in [-1,1]:
-        tube(W,[spoke(.098,.033,.0),spoke(.098,.12,k*.04),spoke(.122,.221,.112+k*.093)],.011,5)
-    for i in range(3):tube(I,[spoke(.069,.157,i*.19),spoke(.074,.157,i*.19)],.005,5)
-for j in range(5):
-    a=j*2*pi/5
-    tube(I,[spoke(.1,.041,0),spoke(.113,.041,0)],.008)
-wheel=finish('WheelTemplate',(.827,-.27,1.36))
-bpy.context.view_layer.update()
-assert {o.name for o in bpy.context.scene.objects} == {"Shell","Fascia","WheelTemplate"}
-for obj in bpy.context.scene.objects:
-    assert obj.data.uv_layers.active and not obj.data.validate(verbose=True), obj.name
-    assert len(obj.data.polygons) < 20000, obj.name
-assert 4.4 < bpy.data.objects["Shell"].dimensions.y < 4.75
-assert .62 < wheel.dimensions.z < .75
-# Instance all four wheels in the editable scene only.
-bpy.ops.export_scene.gltf(filepath=str(HERE.parent.parent/'assets/vehicles/kestrel.glb'),export_yup=True,export_tangents=True,export_cameras=False)
-for s in [-1,1]:
-    for z in [-1.36,1.36]:
-        if z>0 and s==1:continue
-        obj=wheel.copy()
-        bpy.context.collection.objects.link(obj)
-        obj.location=(s*.827,-z,-.27)
-        if s<0:obj.rotation_euler.z=pi
-bpy.ops.wm.save_as_mainfile(filepath=str(HERE/'Kestrel.blend'),compress=True)
+wheelset("Kestrel",1.36,.827,.33,-.27,4.53)

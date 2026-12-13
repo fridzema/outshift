@@ -21,18 +21,26 @@ func run():
 		a.data.cars.append([[i*4-4,.85,0],.25,[90,89,80,78,100,95],.3,[0,1,0,0,0,0,0,0]])
 	assert(a.valid(a.data))
 	var legacy=a.data.duplicate(true)
-	for key in ["tires","shattered","jobs","pace"]:legacy.erase(key)
+	for key in ["tires","shattered","jobs","pace","mode","fleet"]:legacy.erase(key)
 	put(slot,legacy)
 	assert(a.read_save(slot))
 	assert(a.data.seat==1 and a.data.tires.is_empty())
 	assert(a.write(slot))
 	var disk=JSON.parse_string(FileAccess.get_file_as_string(slot))
-	assert(disk.version==2 and disk.seat=="kestrel")
+	assert(disk.version==3 and disk.seat=="GH-320")
 	assert(disk.bag["tool.wrench"]==1 and disk.locker["tool.wrench"]==2)
-	assert(disk.cars.kestrel.mods.tires==1 and disk.cars.atlas.condition.brakes==100)
+	assert(disk.cars["GH-320"].mods.tires==1 and disk.cars["GH-816"].condition.brakes==100)
 	assert(disk.drops[0][0]=="electrical.board")
+	var v2=disk.duplicate(true)
+	v2.version=2
+	v2.erase("fleet")
+	v2.erase("mode")
+	v2.seat="kestrel"
+	v2.cars={"vela":disk.cars["GH-014"],"kestrel":disk.cars["GH-320"],"atlas":disk.cars["GH-816"]}
+	var migrated=a.store.decode(v2)
+	assert(migrated.mode=="sandbox" and migrated.seat==1 and migrated.cars[1][4][1]==1)
 	var invalid=disk.duplicate(true)
-	invalid.cars.vela.mods.tires=.5
+	invalid.cars["GH-014"].mods.tires=.5
 	put(slot,invalid)
 	assert(a.decode_slot(slot)==null)
 	assert(a.read_save(slot) and a.data.cars[0][4][1]==1) # recovered v1
@@ -44,17 +52,17 @@ func run():
 	assert(not a.valid(a.data) and not a.write(slot))
 	assert(FileAccess.get_file_as_string(slot)==old)
 	assert(a.read_save(slot) and a.data.cash==500)
-	print("Schema 1 recovery, schema 2 migration, binary upgrades and backup retention passed")
+	print("Schema 1 recovery, schema 2 and 3 migration, binary upgrades and backup retention passed")
 	for key in ["mods","condition","pos","yaw","dirt"]:
 		invalid=disk.duplicate(true)
-		invalid.cars.vela[key]=null
+		invalid.cars["GH-014"][key]=null
 		assert(a.store.decode(invalid)==null)
 	for key in disk:
 		invalid=disk.duplicate(true)
 		invalid[key]=null
 		assert(a.store.decode(invalid)==null)
 	invalid=disk.duplicate(true)
-	invalid.cars.erase("kestrel")
+	invalid.cars.erase("GH-320")
 	assert(a.store.decode(invalid)==null)
 	invalid=disk.duplicate(true)
 	invalid.bag["unknown.item"]=2
@@ -63,7 +71,7 @@ func run():
 	invalid.opened=["crate_1_2","crate_1_2"]
 	assert(a.store.decode(invalid)==null)
 	invalid=disk.duplicate(true)
-	invalid.tires={"kestrel":{"mounted":"slide","rack":{}}}
+	invalid.tires={"GH-320":{"mounted":"slide","rack":{}}}
 	assert(a.store.decode(invalid)==null)
 	invalid=disk.duplicate(true)
 	invalid.version=999

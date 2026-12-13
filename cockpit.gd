@@ -202,7 +202,8 @@ func update():
 	if page:return
 	var s=game.state
 	var c=game.car()
-	stats.text="OUTSHIFT    /    GREYHAVEN       $%05d"%s.cash
+	stats.text="OUTSHIFT    /    %s       $%05d"%[s.mode.to_upper(),s.cash]
+	if game.checkpoints.failed:stats.text="AUTOSAVE FAILED   /   Check storage"
 	if driving!=(c!=null):
 		driving=c!=null
 		if s.touch:release_touch()
@@ -305,20 +306,22 @@ func title_screen(d):
 	title.text="OUTSHIFT "
 	brand.add_child(title)
 	note("G R E Y H A V E N     /     D I S T R I C T   0 7",15,ICE)
-	section("PLAY")
+	section("AUTOMOTIVE LIFE")
+	var cp=game.checkpoints
+	for mode in ["career","sandbox"]:
+		if cp.exists(cp.slot(mode)):
+			line()
+			choice("Continue   /   "+mode.capitalize(),game.load_session.bind(mode),344)
 	line()
-	row.add_theme_constant_override("separation",8)
-	var enter=choice("Enter district   →",menu.bind(""),222)
+	var enter=choice("New career   →",game.new_session.bind("career"),197)
 	enter.add_theme_stylebox_override("normal",tint(Color("147c77")))
-	choice("Load save",game.action.bind("load"),146)
-	choice("New game",menu.bind("reset"),144)
-	if game.checkpoints.available():
-		line()
-		choice("Resume autosave",game.action.bind("resume_auto"),222)
+	choice("Sandbox",game.new_session.bind("sandbox"),139)
+	choice("Load game",menu.bind("slots"),150)
 	if game.notice:note(game.notice,17,Color("f6bc75"))
 	section("MOTOR WORKS")
-	note("Collect the board beside the coupe. Craft an ECU at the
-workshop, then install it for a faster run through the port.")
+	note("Start with a Vela. Earn $250 on Harbor Run and save for
+a neglected Kestrel. Find it at G → Market.
+Sandbox unlocks three cars in a separate save.")
 	section("CONTROLS")
 	var guide="Drag to steer. Hold Gas to drive and Brake to reverse.
 Tap Use to interact and the minimap for directions." if d.touch else "WASD   Move or drive       E   Interact       G   Workshop
@@ -335,8 +338,94 @@ Space   Handbrake   R   Race       M   Map       Esc   Pause"
 		i+=1
 	if d.best:note("Harbor Run     /     Personal best    %.2f s"%d.best,16,ICE)
 
+func slots_screen(id):
+	var cp=game.checkpoints
+	note("GREYHAVEN     /     SAVES",24,ICE)
+	line()
+	choice("Back",menu.bind("pause" if cp.active else "title"))
+	if id=="slots":
+		for mode in ["career","sandbox"]:
+			for manual in [false,true]:
+				var file=cp.slot(mode,manual)
+				if cp.exists(file):
+					line()
+					choice(mode.capitalize()+("   /   Manual" if manual else "   /   Automatic"),menu.bind("load_"+mode) if manual else game.load_session.bind(mode),332)
+		if cp.prefix=="user://outshift-":
+			for file in ["user://greyhaven.json","user://greyhaven-auto.json"]:
+				if cp.exists(file):
+					line()
+					choice("Legacy   /   "+file.get_file(),menu.bind("legacy_auto" if file.ends_with("-auto.json") else "legacy_manual"),410)
+		note("Legacy slots open in Sandbox. Original files stay intact.\nFuture checkpoints use the selected mode’s automatic slot.")
+	elif id.begins_with("legacy_"):
+		section("LEGACY   /   SANDBOX")
+		note("Continue in Sandbox? Further checkpoints replace its
+autosave. The original slot stays intact.")
+		line()
+		var file="user://greyhaven-auto.json" if id=="legacy_auto" else "user://greyhaven.json"
+		choice("Import into Sandbox",game.load_session.bind("sandbox",false,file),310)
+	else:
+		var mode=id.get_slice("_",1)
+		var fresh=id.begins_with("replace")
+		section(mode.to_upper())
+		note("Replace the "+mode+" autosave?\nYour manual save and the other mode are kept." if fresh else "Load the manual save? Further progress will replace\nthe "+mode+" autosave.")
+		line()
+		choice("Confirm new "+mode if fresh else "Load manual save",game.new_session.bind(mode,true) if fresh else game.load_session.bind(mode,true),300)
+	first.grab_focus.call_deferred()
+
+func market_screen(d):
+	choice("Garage",menu.bind("shop"),145).disabled=not game.garage_car()
+	section("PORT EXCHANGE     /     LOCAL STOCK")
+	note("Complete Harbor Run for $250 or take delivery jobs.\nBuy at Motor Works. Cars arrive in a free forecourt bay.")
+	for i in game.cars.size():
+		var rec=game.Fleet.record(d,i)
+		var c=game.cars[i]
+		var owned=rec.status=="owned"
+		section(game.Fleet.LABELS[i]+"    /    "+game.Fleet.IDS[i]+"    •    "+rec.status.to_upper())
+		if rec.status=="sold":continue
+		note("%s   •   %s km\nEngine %d%%   Gearbox %d%%   Tires %d%%   Body %d%%"%[game.Fleet.SOURCES[i],int(rec.km),c.condition[0],c.condition[1],c.condition[3],c.condition[5]],17)
+		if not i:continue
+		if c.condition[0]<=0:note("Seized engine   /   Budget $145 for a replacement",17,Color("ffb473"))
+		line()
+		if owned:
+			choice("Inspect",game.inspect_owned.bind(i),144).disabled=not game.at_shop(c.position) or not game.near_shop()
+			choice("Sell   $%d"%game.Fleet.value(i,c),menu.bind("sell_"+str(i)),160).disabled=d.seat==i or not game.near_shop() or not game.at_shop(c.position)
+		else:
+			var price=game.Fleet.PRICES[i]
+			choice("Buy   $%d"%price,game.trade_car.bind(i,true),194).disabled=not game.near_shop() or d.cash<price
+
+func build_screen(d):
+	var c=game.selected()
+	var rec=game.Fleet.record(d,game.index)
+	choice("Service",menu.bind("shop"),132)
+	choice("Tires",menu.bind("tires"))
+	choice("Orbit",game.inspect_car)
+	section(game.Fleet.LABELS[game.index]+"    /    "+game.Fleet.IDS[game.index])
+	note("%d km   •   Paid $%d   •   Est. value $%d"%[int(rec.km),rec.paid,game.Fleet.value(game.index,c)],17,ICE)
+	if c.condition[0]<=0:note("ENGINE SEIZED    /    Replace the long block",18,Color("ffb473"))
+	for slot in game.Fleet.SLOTS:
+		var hp=c.condition[game.Fleet.SLOTS[slot]]
+		var current=game.Fleet.PARTS[rec[slot]]
+		section("%s    /    %s    •    %d%%"%[slot.to_upper(),current.label,hp])
+		for key in game.Fleet.PARTS:
+			var part=game.Fleet.PARTS[key]
+			if part.slot!=slot or not game.Fleet.compatible(rec.model,key):continue
+			var spare=rec.spares.has(key)
+			var installed=rec[slot]==key
+			if installed and hp>0:continue
+			var title="Refit   %d%%"%rec.spares[key] if spare else "Buy   $%d"%part.price
+			var base=c.spec.torque*(1.+c.mods[0]*.26) if slot=="engine" else c.spec.final_drive
+			var comparison="%.0f → %.0f Nm" if slot=="engine" else "%.2f → %.2f final drive"
+			note((comparison%[base*current.scale,base*part.scale])+"   /   "+part.note,16)
+			line()
+			choice(part.label+"   /   "+title,game.fit_part.bind(key),360).disabled=not spare and d.cash<part.price
+			if spare:choice("Sell   $%d"%game.Fleet.offer(rec,key),game.fit_part.bind(key,true),148)
+	section("SERVICE HISTORY")
+	for i in range(rec.history.size()-1,-1,-1):note(rec.history[i],16,ICE)
+
 func menu(id):
-	if id=="":game.checkpoints.active=true
+	if id=="":
+		if game.checkpoints.prefix and not game.checkpoints.active:return
+		game.checkpoints.active=true
 	page=id
 	chart.visible=id=="map"
 	game.get_tree().paused=id!=""
@@ -368,25 +457,42 @@ func menu(id):
 		title_screen(d)
 		first.grab_focus.call_deferred()
 		return
+	if id=="slots" or id.begins_with("legacy_") or id.begins_with("replace_") or id.begins_with("load_"):
+		slots_screen(id)
+		return
 	if id=="map":
 		map_screen()
 		return
-	var heading={"shop":"MOTOR WORKS","pack":"INVENTORY","pause":"PAUSED","reset":"NEW GAME"}
+	var heading={"build":"INSPECTION","market":"MARKET","shop":"MOTOR WORKS","pack":"INVENTORY","pause":"PAUSED","reset":"NEW GAME"}
 	note(heading.get(id,id.to_upper())+"    /    $%d"%d.cash,32,Color.WHITE)
-	note(game.notice.left(56) if game.notice else "GREYHAVEN     /     PORT  07",16,ICE)
+	note("AUTOSAVE FAILED   /   Check storage" if game.checkpoints.failed else (game.notice.left(56) if game.notice else "GREYHAVEN     /     PORT  07"),16,ICE)
 	line()
 	choice("Resume",menu.bind(""),156)
 	if id in ["pause","reset"]:
 		if id=="pause":choice("Map",menu.bind("map"),82)
 		choice("Load",game.action.bind("load"))
 		if id=="pause":choice("Save",game.action.bind("save"))
-		choice("Confirm reset" if id=="reset" else "New game",game.reset_game if id=="reset" else menu.bind("reset"))
+		choice("Title",game.leave_session)
+		line()
+		if d.mode=="career":choice("Market",menu.bind("market"),130)
+		choice("Steering   %d%%"%(game.pad.sensitivity*100),game.tune_input.bind("sensitivity"),206)
+		choice("Deadzone   %d%%"%roundi(game.pad.deadzone*100),game.tune_input.bind("deadzone"),190)
 		var guide="Drag the left stick to move or steer. Push fully to sprint.\nUse collects parts and enters cars. Brake to stop or reverse.\nRace starts a run. Tap Tow to return to the garage." if d.touch else "WASD   Move / drive      Shift   Sprint      Space   Handbrake\nE   Collect / enter / exit      I   Pack      G   Workshop      T   Tow\nR   Harbor Run      Q / F   Orbit      Wheel   Zoom      Esc   Pause"
 		note(guide+"\n\nCollect the board by the coupe. Build an ECU at the shop.\nDrive north to start a timed run or east to drift at D.\nReturn to G for parts and repairs.  Best   %.2f s"%d.best)
 		for pair in [["night","Rain after dark","Clear daylight"],["quality","Quality   /   %d"%game.quality_fps,"Performance   /   60"],["assist","Assists on","Assists off"],["touch","Touch enabled","Touch disabled"]]:
 			if pair[0]=="touch" and OS.has_feature("mobile"):continue
 			line()
 			choice(pair[1] if d[pair[0]] else pair[2],game.toggle.bind(pair[0]),260)
+	elif id=="build":build_screen(d)
+	elif id=="market":market_screen(d)
+	elif id.begins_with("sell_"):
+		var i=int(id.get_slice("_",1))
+		choice("Back",menu.bind("market"))
+		section(game.Fleet.LABELS[i])
+		note("Sell this vehicle including all its stored parts?
+The sale is final.")
+		line()
+		choice("Sell for $%d"%game.Fleet.value(i,game.cars[i]),game.trade_car.bind(i,false),262)
 	elif id=="deliveries":
 		choice("Inventory",menu.bind("pack"),155)
 		section("PORT DISPATCH    /    %d COMPLETED"%a.jobs.completed)
@@ -435,7 +541,9 @@ func menu(id):
 		choice("Next car",game.cycle,130)
 		choice("Deliveries",menu.bind("deliveries"),135)
 		line()
-		choice("Tire rack",menu.bind("tires"),156)
+		choice("Inspect & fit",menu.bind("build"),163)
+		choice("Tire rack",menu.bind("tires"),143)
+		if d.mode=="career":choice("Market",menu.bind("market"),127)
 		choice("Orbit",game.inspect_car)
 		var pace=a.record(c.kind)
 		if pace.size():note("HARBOR RUN     /     Car best    %.2f s     •     District best    %.2f s"%[pace[-1],d.best],16,ICE)
@@ -464,6 +572,7 @@ func menu(id):
 			b.add_theme_font_size_override("font_size",16)
 	else:
 		choice("Deliveries",menu.bind("deliveries"),170)
+		if d.mode=="career":choice("Market",menu.bind("market"),134)
 		note("Pack %.1f kg   /   %d kg     •     Locker access at G"%[a.weight(),24+a.level("Fitness")*2])
 		for k in d.xp:note("%s    LV %d    /    %d XP"%[k,a.level(k),d.xp[k]])
 		if game.near_shop():
@@ -480,6 +589,7 @@ func menu(id):
 				for op in ["Buy","Sell","Store","Take"]:
 					var title=op
 					if op=="Buy":title+=" $%d"%a.ITEMS[key][2]
+					if op=="Sell":title+=" $%d"%a.Stock.resale(key)
 					if op=="Take":title+=" %d"%d.locker.get(key,0)
 					choice(title,game.item.bind(key,op),90)
 	first.grab_focus.call_deferred()

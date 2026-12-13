@@ -2,7 +2,7 @@ extends RefCounted
 
 # A single fitted set and one compatible spare per other compound, per vehicle.
 # Mounted health lives exclusively on the chassis, spare health in the rack.
-const MODELS=["vela","kestrel","atlas"]
+const MODELS=["vela","kestrel","atlas","club"]
 const TYPES={
 	"road":{"name":"Arden R1","price":45,"front":1.,"rear":1.,"wear":1.,"text":"Balanced road grip"},
 	"sport":{"name":"Arden S4","price":85,"front":1.16,"rear":1.16,"wear":1.45,"text":"+16% grip   /   +45% wear"},
@@ -22,7 +22,7 @@ static func valid(value) -> bool:
 	return true
 
 static func stock(data:Dictionary,car) -> Dictionary:
-	return data.tires.get(MODELS[car.kind],{"mounted":"sport" if car.mods[1] else "road","rack":{}})
+	return data.tires.get(MODELS[car.get_meta("fleet_index",car.kind)],{"mounted":"sport" if car.mods[1] else "road","rack":{}})
 
 static func apply(data:Dictionary,car):
 	var id=stock(data,car).mounted
@@ -39,7 +39,7 @@ static func swap(data:Dictionary,car,key:String) -> bool:
 	record.rack.erase(key)
 	record.rack[record.mounted]=car.condition[3]
 	record.mounted=key
-	data.tires[MODELS[car.kind]]=record
+	data.tires[MODELS[car.get_meta("fleet_index",car.kind)]]=record
 	data.cash-=cost
 	if cost:data.xp.Mechanics+=10
 	car.condition[3]=hp

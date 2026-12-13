@@ -5,7 +5,8 @@ extends RefCounted
 const Stock=preload("../gameplay/stock.gd")
 const Tires=preload("res://tire_shop.gd")
 const Delivery=preload("res://dispatch.gd")
-const VERSION=2
+const Fleet=preload("../gameplay/fleet.gd")
+const VERSION=3
 const MODELS=["vela","kestrel","atlas"]
 const SYSTEMS=["engine","gearbox","suspension","tires","brakes","body"]
 const MODS=["engine","tires","suspension","brakes","differential","paint","rims","height"]
@@ -37,15 +38,17 @@ static func ordered(keys:Array,record) -> Array:
 func encode(data:Dictionary) -> Dictionary:
 	var v=data.duplicate(true)
 	v.version=VERSION
-	v.seat=MODELS[int(data.seat)] if data.seat>=0 else ""
+	v.seat=Fleet.IDS[int(data.seat)] if data.seat>=0 else ""
 	v.settings={}
 	for k in SETTINGS:
 		v.settings[k]=v[k]
 		v.erase(k)
 	v.cars={}
-	for i in MODELS.size():
+	v.tires={}
+	for i in data.cars.size():
 		var c=data.cars[i]
-		v.cars[MODELS[i]]={"pos":c[0],"yaw":c[1],"condition":keyed(SYSTEMS,c[2]),"dirt":c[3],"mods":keyed(MODS,c[4])}
+		if data.tires.has(Tires.MODELS[i]):v.tires[Fleet.IDS[i]]=data.tires[Tires.MODELS[i]]
+		v.cars[Fleet.IDS[i]]={"pos":c[0],"yaw":c[1],"condition":keyed(SYSTEMS,c[2]),"dirt":c[3],"mods":keyed(MODS,c[4])}
 	for bag in ["bag","locker"]:
 		v[bag]={}
 		for k in data[bag]:v[bag][ITEMS.find_key(k)]=data[bag][k]
@@ -60,13 +63,28 @@ func decode(v):
 		if not v.has("pace"):v.pace={}
 		if not v.has("jobs"):v.jobs=Delivery.new().snapshot()
 		if not v.has("tires"):v.tires={}
-	elif v.version==VERSION:
+		if not v.has("fleet"):
+			v.mode="sandbox"
+			v.fleet=Fleet.create(false)
+	elif v.version==2 or v.version==VERSION:
 		if not v.has_all(REQUIRED) or not v.get("settings") is Dictionary:return null
 		for k in SETTINGS:v[k]=v.settings.get(k)
 		v.erase("settings")
-		if not v.seat is String or (v.seat!="" and not MODELS.has(v.seat)):return null
-		v.seat=MODELS.find(v.seat)
-		var cars=ordered(MODELS,v.cars)
+		var ids=MODELS
+		if v.version==2:
+			v.mode="sandbox"
+			v.fleet=Fleet.create(false)
+		else:
+			if not v.has_all(["mode","fleet"]) or not v.tires is Dictionary:return null
+			ids=Fleet.IDS.slice(0,4 if v.mode=="career" else 3)
+			var sets={}
+			for vin in v.tires:
+				if not vin in ids:return null
+				sets[Tires.MODELS[ids.find(vin)]]=v.tires[vin]
+			v.tires=sets
+		if not v.seat is String or (v.seat!="" and not ids.has(v.seat)):return null
+		v.seat=ids.find(v.seat)
+		var cars=ordered(ids,v.cars)
 		v.cars=[]
 		for c in cars:
 			if not c is Dictionary or not c.has_all(["pos","yaw","condition","dirt","mods"]):return null
@@ -129,7 +147,7 @@ func valid(v) -> bool:
 		for i in range(1,times.size()):
 			if times[i]<=times[i-1]:return false
 	if not numbers(v.pos,3,-500,500) or not numbers([v.cash,v.best],2,0,1e10):return false
-	if v.cash!=int(v.cash) or not numeric(v.seat) or int(v.seat)!=v.seat or not int(v.seat) in [-1,0,1,2]:return false
+	if v.cash!=int(v.cash) or not numeric(v.seat) or int(v.seat)!=v.seat or not int(v.seat) in [-1,0,1,2,3]:return false
 	for key in SETTINGS:
 		if not v.get(key) is bool:return false
 	if not v.xp is Dictionary or not v.xp.has_all(SKILLS) or not numbers(v.xp.values(),4,0,1e10):return false
@@ -149,12 +167,14 @@ func valid(v) -> bool:
 	if not v.drops is Array:return false
 	for d in v.drops:
 		if not d is Array or d.size()!=2 or not d[0] is String or not Stock.ITEMS.has(d[0]) or not numbers(d[1],3,-500,500):return false
-	if not v.cars is Array or v.cars.size()!=MODELS.size():return false
-	for i in MODELS.size():
+	if not Fleet.valid(v.get("fleet"),v.get("mode"),v.seat):return false
+	if not v.cars is Array or v.cars.size()!=v.fleet.size():return false
+	if v.mode=="sandbox" and v.tires.has("club"):return false
+	for i in v.cars.size():
 		var c=v.cars[i]
 		if not c is Array or c.size()!=5 or not numbers(c[0],3,-500,500) or not numeric(c[1]):return false
 		if not numbers(c[2],SYSTEMS.size(),0,100) or not numbers([c[3]],1,0,1) or not numbers(c[4],MODS.size(),0,1):return false
-		if v.tires.has(MODELS[i]) and c[4][1]!=int(v.tires[MODELS[i]].mounted=="sport"):return false
+		if v.tires.has(Tires.MODELS[i]) and c[4][1]!=int(v.tires[Tires.MODELS[i]].mounted=="sport"):return false
 		for flag in c[4]:
 			if flag!=0 and flag!=1:return false
 	return true

@@ -69,3 +69,10 @@ The first local pass succeeded. Repeated ./tools/check.sh after rebuilding the G
 ## Final chassis and release check
 
 The new chassis fixture revealed 54.17° yaw on a split-grip stop. Prior-axle brake limiting reduced it to 2.93° at the cost of increased stopping distance. A clean checkout passed ./tools/check.sh with 48 script checks, 18 tests, export and smoke. Checked the external pack inspection script separately and observed the mounted slide tires, $250 balance and acceleration in the packaged game. See artifacts/after/rack.png and telemetry.png. The two stationary software rendering samples covered 245.99 seconds total. No Apple tools or physical GPU were available. Next Linux task is mirrored split-grip, side-impact and slalom coverage, followed by human evaluation of this braking trade-off.
+
+## Mission III baseline
+Clean e97cd61 archived under .godot/m3-base. Ran ./tools/check.sh there with Godot 4.7.2, all 18 passed and pack launched. Retain 100 Hz. Linux Xeon 8573C, Blender 4.3.2 and llvmpipe available. No /dev/dri or Xcode. See the active plan at the top of BACKLOG.md.
+
+## Mission III gameplay integration
+
+Built and tested session isolation, new career, VIN-based schema 3, market, two Kestrels, workshop, Blender fleet, skinned player and parked chassis sleep. Initial test failures exposed a numeric version check on JSON floats, stale title button bindings and a 2.91e-11 km serialization discrepancy. Updated the schema branch, drove actual Sandbox and Continue buttons and compared the odometer within 1e-8 km. Fixed an unlimited ECU resale profit. Scripted two-race career earned the second car, replaced the engine, fitted Rally 6 and reloaded with $151. ./tools/check.sh passed 61 checks and 24 regressions. Headless and graphical pack smoke passed. See artifacts/mission3 for captures and sustained route. No Apple hardware execution.

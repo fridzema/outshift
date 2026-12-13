@@ -1,3 +1,15 @@
+# Mission III active plan
+
+|Priority|Delivery|Dependency|Acceptance and evidence|State|
+|---|---|---|---|---|
+|0|Reproduce e97cd61|Godot 4.7.2|18 passes, pack startup, route 62.4 s, wet stop 21.315 m|Passed|
+|0|Protect sessions and schema 3|Legacy save fixtures|Title isolation, transactional writes, background and recovery tests|Active|
+|1|Parked chassis and steering|100 Hz controls|Wake fixtures, comparative timing and handling|Active|
+|1|Metal and touch hardware|Mac, Xcode and signed device|DEVICE_CHECKLIST.md|Blocked here|
+|2|Workshop, fleet art and character|Blender, X11|Matched gameplay captures and walk-in test|Active|
+|3|Career and restoration|Schema 3, physical bays|One starter, earn, buy, restore, drive, trade and reload|Active|
+|4|Delivery|All workstreams|Full tools/check.sh, pack, limitations and roadmap|Pending|
+
 # Mission II delivery plan
 
 |Priority|Problem and solution|Acceptance evidence|Dependency|Status|

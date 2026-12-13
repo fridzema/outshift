@@ -40,9 +40,17 @@ static func change(data: Dictionary,key:String,n:int,locker:=false) -> bool:
 	else:bag.erase(key)
 	return true
 
+static func resale(key:String) -> int:
+	var proceeds=int(ITEMS[key][2]*.55)
+	if RECIPES.has(key):
+		var cost=0
+		for ingredient in RECIPES[key].slice(1):cost+=ITEMS[ingredient][2]
+		proceeds=mini(proceeds,int(cost*.9))
+	return proceeds
+
 static func trade(data:Dictionary,key:String,buy:bool) -> bool:
 	if not ITEMS.has(key):return false
-	var price=ITEMS[key][2] if buy else -int(ITEMS[key][2]*.55)
+	var price=ITEMS[key][2] if buy else -resale(key)
 	if price>data.cash or not change(data,key,1 if buy else -1):return false
 	data.cash-=price
 	return true
