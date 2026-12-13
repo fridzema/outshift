@@ -1,0 +1,16 @@
+# Network v1
+http://127.0.0.1:4177/api/v1
+All POSTs JSON with X-Outshift: 1 required (CSRF custom header, same origin only). POST /register and /login {name,password} 3-24 alphanumeric underscore, password 10-128. Auto-login cookie. Include native:true for token response and use Authorization: Bearer TOKEN thereafter. POST /logout {}. GET /state. POST /action {key:unique UUID,op,...} retries with identical body. All success except logout {ok:true} return full state directly, native login/register also token. Errors {error:string} HTTP 400/401/409/429. All money integer cents. IDs UUID strings.
+State example
+```json
+{"version":1,"id":"uuid","name":"Kai","balance":100000,"xp":0,"materials":0,"assets":[{"id":"uuid","kind":"vehicle","model":"vela","hp":100,"km":0,"vehicle":null,"listed":false,"history":["Factory"],"value":50000}],"listings":[{"id":"uuid","asset":"uuid","kind":"component","model":"close6","seller":"Kai","price":15000,"hp":100,"km":0,"history":[]}],"ledger":[{"amount":100000,"memo":"Starter","time":"ISO","id":"uuid"}],"notifications":["Sale"],"players":[{"name":"Kai","xp":0,"cars":["vela"]}]}
+```
+Asset kind vehicle or component. installed components have vehicle=parent UUID. Models vela kestrel atlas, factory rs (engine, rs Kestrel only), stock6 close6 tour6, road sport slide. Starter Vela + factory stock6 road. Listing kind material model alloy single unit. Operations with extra fields:
+- supply {model} NPC prices alloy 1000, vela 50000 kestrel 80000 atlas 70000, factory 12000 rs 22000 stock6 8000 close6 15000 tour6 11000 road 4000 sport 8000 slide 7000
+- craft {model} close6 costs 3 alloy + 1000 cents, sport 2 alloy + 500. instant.
+- contract {} consumes one stored sport for 5000 and 10 XP
+- list {asset,price} asset UUID or "alloy", price 1..10000000
+- cancel or buy {listing} UUID
+- install {asset,vehicle} replace current same slot automatically. remove {asset}
+
+The starter order accepts at most three sets per player. Consumed assets are absent from snapshots. The name hp denotes condition percent. See backend/contract.json for required keys. A rejected write has no committed receipt. Preserve the exact command and key on network timeout. After a conflict refresh state. A 401 requires authentication. Local practice refreshes every 20 seconds and exits on changed configuration or failed refresh. No disconnected economic queue.

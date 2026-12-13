@@ -1,0 +1,98 @@
+:root {
+  color-scheme: dark;
+  --bg: #0c1012;
+  --card: #161c20;
+  --edge: #2a3339;
+  --ink: #edf2f2;
+  --muted: #a4b3b9;
+  --lime: #cdf958;
+  --mono: "SFMono-Regular", Consolas, monospace;
+  font: 16px/1.45 system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+}
+* { box-sizing: border-box }
+body,h1,h2,h3,p { margin: 0 }
+body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left) }
+[hidden] { display: none!important }
+a { color: inherit; text-decoration: none }
+header { background: #101518; border-bottom: 1px solid var(--edge) }
+main,.mast,nav,footer { width: min(1190px,93%); margin: auto }
+.mast,.row,#account,.bar { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap }
+.mast { padding: 1.1rem 0 }
+.brand { display: inline-flex; gap: .4rem; align-items: center; font: italic 950 1.45rem system-ui; letter-spacing: -.06em }
+.brand span,small,footer,.tag,.eyebrow,dt { font: 600 .74rem/1.45 var(--mono); letter-spacing: .09em; text-transform: uppercase; color: var(--muted) }
+.brand span { padding-left: .5rem; border-left: 1px solid #495159; margin-left: .4rem }
+svg,.eyebrow,.positive,footer b { color: var(--lime) }
+nav { display: flex; overflow: auto; scrollbar-width: thin; gap: 1.8rem; font-size: .94rem }
+nav a { display: block; padding: .8rem 0; color: var(--muted); font-weight: 650; border-bottom: 3px solid transparent }
+nav a[aria-current],nav a:hover { color: var(--lime); border-color: var(--lime) }
+button,input,select,.button { padding: .68rem 1rem; border: 1px solid #445058; border-radius: 6px; font: inherit; color: var(--ink); background: #202a30; min-height: 44px; max-width: 100% }
+button,.button { cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: .9rem; transition: background .2s, color .2s }
+button:hover,.button:hover { background: #38454c }
+:focus-visible { outline: 3px solid #77ceff; outline-offset: 2px }
+.primary { color: #152003; border-color: var(--lime); background: var(--lime) }
+.primary:hover { background: #e6ffa6 }
+.link { background: transparent; padding: .4rem; border-color: transparent; color: var(--lime) }
+button:disabled, body.busy button { opacity: .48; cursor: wait }
+body.busy:before { content:""; position:fixed; z-index:9; top:0; left:0; width:100%; height:3px; background:var(--lime) }
+main { margin: 2rem auto; min-height: 65vh; overflow-wrap: anywhere }
+h1 { font-size: clamp(2.2rem,4vw,3.8rem); line-height: 1; letter-spacing: -.055em; font-weight: 830 }
+h2 { font-size: 1.4rem; letter-spacing: -.035em; margin: .35rem 0 }
+h3 { font-size: 1.05rem }
+p { color: var(--muted); margin: .6rem 0 }
+.eyebrow { margin-bottom: .7rem }
+.bar,section + section { margin: 1.6rem 0 1rem }
+.hero,.login { position: relative; display: grid; align-items: center; padding: clamp(1.3rem,4vw,3.5rem); border: 1px solid #43505a; border-radius: 14px; background: linear-gradient(90deg,#0d1318 0%,#0d1318ce 30%,#0615241c 82%),url(/detail.webp) center 52%/cover }
+.hero { min-height: 310px }
+.hero p { max-width: 390px; color: #c1cbd0; margin-bottom: 1.4rem }
+.login { min-height: 70vh; background-image: linear-gradient(90deg,#091521e6,#09152122),url(/facade.webp) }
+.login form { max-width: 400px; background:#0b1118ee; border:1px solid #374749; padding:clamp(1rem,3vw,2rem); border-radius:10px }
+.login h1 { font-size: 2rem }
+.login button,.login input { width: 100% }
+.login label { margin: 1rem 0 }
+label { display: grid; gap: .35rem; font-size: .9rem; color: #c4cfd3 }
+input,select { min-width: 0; font-size: 1rem; background: #0e1519 }
+.grid,.metrics { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(320px,100%),1fr)); gap: 1rem }
+.grid { align-items: start }
+.metrics { grid-template-columns: repeat(4,1fr); margin-top: 1rem }
+.metrics strong { display: block; font-size: clamp(1.22rem,2.4vw,2rem); letter-spacing: -.03em }
+article { background: var(--card); padding: 1.2rem; border: 1px solid var(--edge); border-radius: 10px; min-width: 0; overflow: hidden }
+article img { width: calc(100% + 2.4rem); margin: -1.2rem -1.2rem .8rem; aspect-ratio: 2.2; object-fit: cover; display: block }
+article > .row + .row,details,.divider { margin-top: .9rem; border-top: 1px solid var(--edge); padding-top: .9rem }
+summary { color: var(--muted); cursor: pointer; padding: .4rem 0 }
+summary:hover { color: var(--ink) }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; margin-top: 1rem }
+.actions input,.actions select { flex: 1 1 120px }
+.actions input[type=number] { width: 120px }
+.tag { background:#28363b; color:#b6d6df; padding:.24rem .46rem; border-radius:4px; font-size:.68rem }
+.money { font-variant-numeric: tabular-nums; font-weight: 730 }
+#toast { position:fixed; bottom:1.4rem; left:50%; transform:translateX(-50%); background:var(--lime); color:#121b08; font-weight:700; padding:1rem 1.3rem; max-width:min(90%,590px); width:max-content; border-radius:7px; box-shadow:0 6px 40px #0007 }
+#toast.error { background:#ffb79d; color:#2c0901 }
+footer { padding:1.8rem 0; border-top:1px solid var(--edge) }
+@media (max-width:760px) {
+  .mast { gap:.4rem; padding:.8rem 0 .4rem }
+  .brand { font-size:1.24rem }
+  main { margin:1rem auto }
+  .metrics { grid-template-columns:repeat(2,1fr); gap:.6rem }
+  .metrics article { padding:.85rem }
+  nav { gap:1.2rem; font-size:.88rem }
+  #account:not(:empty) { width:100%; gap:.3rem; font-size:.85rem }
+  #account button { font-size:.8rem; padding:.35rem .5rem }
+  .hero { align-items:end; min-height:360px; background:linear-gradient(0deg,#0a1219 15%,#0a1219db 46%,#0a121900 100%),url(/detail.webp) 60% center/cover }
+  .login { padding:1rem; align-items:end; min-height:80vh }
+  .login form { width:100% }
+  .bar { margin-top:1.3rem }
+}
+@media(min-width:761px) {
+  .hero { background:linear-gradient(90deg,#0d1318 26%,#0d1318ed 35%,#0d131810 70%),url(/detail.webp) right 60% / max(68%,640px) auto no-repeat,#0d1318 }
+  .hero h1 { max-width: 58% }
+  .grid > article:only-child { width:min(100%,520px) }
+}
+#account { overflow-wrap:anywhere }
+article img { aspect-ratio:1.88 }
+.metrics + section { margin-top:1rem }
+nav a:hover:not([aria-current]) { border-color:transparent; color:var(--ink) }
+.row small { display:block; font-size:.68rem; letter-spacing:.04em }
+.row > div { min-width:0 }
+.row + .link { display:inline-block; margin-top:.8rem }

@@ -1,0 +1,100 @@
+import {chromium} from 'playwright-core'
+import {randomUUID} from 'node:crypto'
+import {mkdir,writeFile} from 'node:fs/promises'
+import assert from 'node:assert/strict'
+
+const a={name:'Seller_'+randomUUID().slice(0,8),password:randomUUID()}
+const b={name:process.env.NETWORK_NAME,password:process.env.NETWORK_PASSWORD}
+assert(b.name && b.password,'Supply fresh NETWORK_NAME and NETWORK_PASSWORD in an isolated test environment')
+const output='../artifacts/mission4'
+await mkdir(output,{recursive:true})
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM || '/usr/bin/chromium'})
+try{
+  const page=await browser.newPage({viewport:{width:1366,height:900}})
+  page.setDefaultTimeout(7500)
+  const errors=[]
+  page.on('pageerror',err=>errors.push(err.message))
+  const button=name=>page.getByRole('button',{name,exact:true})
+  const visit=async key=>{
+    await page.locator('nav a[href="#'+key+'"]').click()
+    await page.locator('nav a[aria-current][href="#'+key+'"]').waitFor()
+  }
+  async function send(locator,endpoint='action'){
+    const [response]=await Promise.all([
+      page.waitForResponse(r=>r.url().endsWith('/api/v1/'+endpoint)),locator.click()
+    ])
+    const data=await response.json()
+    assert(response.ok(),data.error||endpoint)
+    await page.waitForSelector('body:not(.busy)')
+    return data
+  }
+  async function sign(player,create=true){
+    if(create) await page.locator('[data-toggle]').click()
+    await page.getByLabel('Driver name').fill(player.name)
+    await page.getByLabel('Password').fill(player.password)
+    const result=await send(page.locator('#auth button.primary'),create?'register':'login')
+    assert.equal(result.name,player.name)
+    if(create) assert.equal(result.balance,100000)
+    return result
+  }
+  async function capture(name) {
+    await page.evaluate(()=>Promise.all(Array.from(document.images,img=>img.decode())))
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Horizontal overflow')
+    await page.screenshot({path:output+'/'+name+'.jpg',quality:90,fullPage:true})
+  }
+  await page.goto('http://127.0.0.1:4177')
+  if(process.env.NETWORK_VERIFY){
+    const final=await sign(b,false)
+    assert.equal(final.balance,89600)
+    assert.equal(final.materials,1)
+    console.log('PASS browser observed native purchase')
+    await browser.close()
+    process.exit(0)
+  }
+  await sign(a)
+  await visit('inventory')
+  for(let i=1;i<=3;i++) assert.equal((await send(button('Buy alloy · $10'))).materials,i)
+  const crafted=await send(button('Craft Rally 6'))
+  const part=crafted.assets.find(asset=>asset.model==='close6')
+  const article=page.locator('article').filter({hasText:'Rally 6'}).filter({hasText:'List for sale'})
+  await article.getByText('List for sale').click()
+  await article.getByLabel('Price in dollars').fill('99')
+  await send(article.getByRole('button',{name:'Publish'}))
+  await send(button('Log out'),'logout')
+  await sign(b)
+  await visit('market')
+  await page.getByLabel('Search listings').fill(a.name)
+  const listing=page.locator('#listings article').filter({hasText:a.name})
+  await listing.waitFor()
+  await capture('market')
+  const bought=await send(listing.getByRole('button',{name:'Purchase'}))
+  assert.equal(bought.balance,90100)
+  await visit('inventory')
+  const fitted=await send(button('Install'))
+  assert.equal(fitted.assets.find(x=>x.id===part.id).vehicle,fitted.assets.find(x=>x.model==='vela').id)
+  await visit('garage')
+  await page.setViewportSize({width:390,height:844})
+  await capture('garage-phone')
+  await send(button('Log out'),'logout')
+  await page.setViewportSize({width:1366,height:900})
+  const result=await sign(a,false)
+  assert.equal(result.balance,105900)
+  assert(!result.assets.some(x=>x.id===part.id))
+  assert(result.notifications.length && result.ledger.some(t=>Number(t.amount)===9900))
+  await page.getByText(result.notifications[0],{exact:true}).waitFor()
+  await capture('network')
+  for(const key of ['finance','jobs','community']) await visit(key)
+  if(process.env.NETWORK_FIXTURE){
+    await visit('inventory')
+    await send(button('Buy alloy · $10'))
+    await page.getByText('List for sale',{exact:true}).click()
+    await page.getByLabel('Price in dollars').fill('5')
+    const offered=await send(button('Publish'))
+    const sale=offered.listings.find(l=>l.seller===a.name && l.kind==='material')
+    await writeFile(process.env.NETWORK_FIXTURE,JSON.stringify({part:part.id,vin:fitted.assets.find(x=>x.id===part.id).vehicle,listing:sale.id}))
+  }
+  assert.deepEqual(errors,[])
+  console.log('PASS browser craft, listing, purchase, installation, seller notification and settlement')
+}finally{
+  await browser.close()
+}

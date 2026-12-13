@@ -1,0 +1,7 @@
+# Local development security boundary
+
+Loopback only. No public deployment. Use disposable driver credentials. Passwords use salted scrypt. Session secrets use 32 random bytes, hashed at rest, expire after eight hours and are revoked by logout. Browser cookies are HttpOnly and SameSite Strict with Secure in production mode. All writes require JSON and a custom header with no cross-origin permission. Native bearer credentials stay in memory and use HTTPS outside the exact default loopback URL. Browser and native credentials are not interchangeable. The native token currently carries full player command rights.
+
+The API limits requests per IP, validates command fields, scopes inventory access by authenticated owner and stores immutable request bodies for successful actions keyed by player and UUID. Retrying an identical command returns current state. Changed payloads conflict. Failures roll back the receipt too. Public projections inside authenticated sessions show driver name, XP and model names. Listings include asset history. No private balances in discovery.
+
+Before internet exposure require TLS, origin and host allowlists, separate migration and restricted runtime roles, credential recovery and abuse controls, least-privilege tokens, session pruning, pagination, security review, monitoring and restore drills. Never log bodies, bearer strings or cookies. Do not enable chat before reporting, blocking and moderation exist.

@@ -13,3 +13,7 @@ build/
 /artifacts/preview.log
 
 !artifacts/mission3/*.log
+
+/backend/node_modules/
+/backend/.data/
+/backend/.env*

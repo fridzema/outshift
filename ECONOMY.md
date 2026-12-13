@@ -1,0 +1,7 @@
+# Greyhaven exchange
+
+All amounts are integer cents. One transfers row represents both legs under a UUID. The entries view gives a debit and credit, including the null treasury counterparty. Balance is a checked bigint maintained in the same commit. Reconcile players.balance against sum(entries.amount) grouped by player, and require zero per transfer including treasury. Application users cannot edit transfers through the API. Database administrators remain trusted.
+
+A unique lowercased driver name grants one Vela with three installed parts and $1,000 once. More cars and stock come from fixed-price NPC supply. Alloy is a stack. Listing one removes it until withdrawal or settlement. Other assets are unique rows. An open listing locks the asset and installed children. Replacement releases the previous component. A deferred composite foreign key requires matching owners at commit and a unique vehicle/slot pair prevents double installation. Sales update existing IDs and append history. Delivered tires remain consumed for audit.
+
+Three $10 alloy units and $10 fabrication make a gearbox. At $99 the maker earns $59 over cost. Two units and $5 make sport tires. An uncapped $50 order would print $25 per cycle. The introductory order stops after three sets ($75 maximum net from NPC inputs). The test with three accounts created 315000 cents including allowances, removed 37000 and traded 11900. This checks accounting only. Multi-account farming, liquidity, scarcity and concentration still need controls and longer simulations.
