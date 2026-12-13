@@ -6,6 +6,14 @@ jobs:
   verify:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432/tcp
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 4s --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - name: Install verified Godot 4.7.2
@@ -20,10 +28,22 @@ jobs:
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
       - name: Import, validate scripts, test and export
         run: ./tools/check.sh
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Network settlement and browser to native handoff
+        shell: bash
+        env:
+          DATABASE_URL: postgres://postgres@127.0.0.1:${{ job.services.postgres.ports[5432] }}/postgres
+        run: |
+          npm ci --prefix backend --ignore-scripts
+          export CHROMIUM="$(command -v google-chrome)"
+          ./backend/check.sh 2>&1 | tee build/check/network.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: greyhaven-evidence
           path: |
             build/check/
+            artifacts/mission4/*.jpg
           retention-days: 7

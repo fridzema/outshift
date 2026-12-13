@@ -203,6 +203,7 @@ func update():
 	var s=game.state
 	var c=game.car()
 	stats.text="OUTSHIFT    /    %s       $%05d"%[s.mode.to_upper(),s.cash]
+	if game.network.practice:stats.text="PRACTICE    /    NO REWARDS"
 	if game.checkpoints.failed:stats.text="AUTOSAVE FAILED   /   Check storage"
 	if driving!=(c!=null):
 		driving=c!=null
@@ -216,12 +217,15 @@ func update():
 	if s.touch:
 		stick.queue_redraw()
 		for b in pedals.values():b.visible=driving
-		actions.race.visible=driving and not game.life.jobs.active
+		actions.race.visible=driving and not game.life.jobs.active and not game.network.practice
 		actions.race.text="Cancel" if game.life.gate>=0 else "Race"
 		actions.tow.visible=driving
-		actions.shop.visible=game.near_shop()
+		actions.shop.visible=game.near_shop() and not game.network.practice
 		actions.use.visible=not driving or c.linear_velocity.length()<=2.
 		actions.use.text="Exit" if driving else "Use"
+		if game.network.practice:
+			actions.use.visible=true
+			actions.use.text="Network"
 		if game.notice:
 			hint.text=game.notice
 		elif driving:
@@ -307,6 +311,8 @@ func title_screen(d):
 	brand.add_child(title)
 	note("G R E Y H A V E N     /     D I S T R I C T   0 7",15,ICE)
 	section("AUTOMOTIVE LIFE")
+	line()
+	choice("Online career     /     OUTSHIFT Network",menu.bind("online"),492)
 	var cp=game.checkpoints
 	for mode in ["career","sandbox"]:
 		if cp.exists(cp.slot(mode)):
@@ -423,7 +429,7 @@ func build_screen(d):
 	for i in range(rec.history.size()-1,-1,-1):note(rec.history[i],16,ICE)
 
 func menu(id):
-	if id=="":
+	if id=="" and not game.network.practice:
 		if game.checkpoints.prefix and not game.checkpoints.active:return
 		game.checkpoints.active=true
 	page=id
@@ -453,6 +459,9 @@ func menu(id):
 	panel.add_theme_constant_override("separation",9)
 	var d=game.state
 	var a=game.life
+	if id=="online":
+		game.network.draw_phone(self)
+		return
 	if id=="title":
 		title_screen(d)
 		first.grab_focus.call_deferred()

@@ -5,6 +5,7 @@ const names=["Vela Compact","Kestrel R320","Atlas Utility"]
 var quality_fps=60 if OS.has_feature("macos") else 30
 var life=preload("career.gd").new()
 const TireShop=preload("res://tire_shop.gd")
+var network=preload("res://src/network.gd").new()
 var checkpoints=preload("res://src/persistence/checkpoints.gd").new()
 var state=life.data
 var nav=preload("navigation.gd").new()
@@ -82,6 +83,7 @@ func _ready():
 	add_child(audio)
 	audio.attach_district(world)
 	if audio.playing:get_tree().auto_accept_quit=false
+	add_child(network)
 	add_child(ui)
 	checkpoints.enable(self)
 	ui.init(self)
@@ -95,6 +97,7 @@ func _notification(what):
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT:
 		ui.release_touch()
 	if what==NOTIFICATION_APPLICATION_PAUSED:
+		if network.practice:network.stop()
 		checkpoints.suspend(self)
 	elif what==NOTIFICATION_WM_CLOSE_REQUEST:
 		if checkpoints.dirty:checkpoints.save(self)
@@ -281,6 +284,7 @@ func seat(k):
 	if k>=0:index=k
 
 func save_game(path=life.PATH):
+	if network.practice:return false
 	state.pos=arr(pilot.position)
 	state.cars.clear()
 	for c in cars:state.cars.append([arr(c.position),c.rotation.y,c.condition,c.dirt,c.mods])
@@ -416,6 +420,7 @@ func closest(list,dist):
 	return best
 
 func salvage(id,p,broken=false):
+	if network.practice:return
 	checkpoints.mark()
 	if broken:
 		if world.crates.has(id):return # Restored before the deferred signal arrived.
@@ -437,6 +442,7 @@ func context():
 	return ""
 
 func prompt():
+	if network.practice:return "P / Use   Network     •     Practice only"
 	if notice:return notice
 	if car() and life.gate>=0:return "R  Cancel run     Space  Handbrake     T  Tow"
 	if car() and life.jobs.active:return "M  Map     I  Delivery     Space  Handbrake"
@@ -542,6 +548,13 @@ func tow(c):
 	say("Garage bays occupied   /   Try again later")
 
 func action(id):
+	if ui.page=="online":
+		if id=="pause":network.leave()
+		return
+	if network.practice:
+		if id in ["phone","pause","use","pack","shop","map"]:network.stop()
+		if id=="tow":car().park(Vector3(0,.8,0),0.)
+		return
 	if not checkpoints.active and checkpoints.prefix:
 		if id=="pause":ui.menu("title")
 		return
@@ -648,8 +661,8 @@ func _physics_process(dt):
 		c.throttle=0. if hold else -motion.y
 		c.steer=motion.x
 		c.handbrake=pad.brake() or hold
-		life.tick(dt,flat(),c.linear_velocity.length(),c.slip,c.impact)
-		var receipt=life.jobs.tick(dt,flat(),c.linear_velocity.length(),c.impact,life)
+		if not network.practice:life.tick(dt,flat(),c.linear_velocity.length(),c.slip,c.impact)
+		var receipt="" if network.practice else life.jobs.tick(dt,flat(),c.linear_velocity.length(),c.impact,life)
 		if receipt:life.result=receipt
 		if c.impact>3:
 			burst(c.position-c.basis.z*1.9,false)

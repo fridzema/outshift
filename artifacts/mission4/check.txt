@@ -1,0 +1,13 @@
+PASS auth, scoped profiles, ownership, forgery, escrow, competing buyers, API restart and replay
+PASS vehicle bundle, materials, cancellation, insufficient funds, contract cap, balanced ledger
+{ minted: '315000', sunk: '37000', traded: '11900' }
+Network ready 4177
+PASS browser craft, listing, purchase, installation, seller notification and settlement
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+PASS isolated modified save, exact vehicle and part UUIDs, native alloy purchase
+NETWORK PASS close6 / 8.6257438659668 m / practice wallet and vehicle unchanged
+PASS browser observed native purchase

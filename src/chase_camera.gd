@@ -11,7 +11,7 @@ func update(g,dt:float,snap:bool):
 	var distance=(19+vel.length()*.44 if g.car() else 14)*g.zoom
 	var pitch=.99
 	var turn=g.yaw
-	if g.ui.page in ["shop","title","tires","wash","build","market","slots","replace_career","replace_sandbox"]:
+	if g.ui.page in ["shop","title","online","tires","wash","build","market","slots","replace_career","replace_sandbox"]:
 		p=g.selected().position
 		pitch=.42 if g.ui.page!="title" else .62
 		distance=9.6 if g.ui.page!="title" else 13.

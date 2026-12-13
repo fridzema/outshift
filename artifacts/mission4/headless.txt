@@ -1,0 +1,10 @@
+PASS auth, scoped profiles, ownership, forgery, escrow, competing buyers, API restart and replay
+PASS vehicle bundle, materials, cancellation, insufficient funds, contract cap, balanced ledger
+{ minted: '315000', sunk: '37000', traded: '11900' }
+Network ready 4177
+PASS browser craft, listing, purchase, installation, seller notification and settlement
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS isolated modified save, exact vehicle and part UUIDs, native alloy purchase
+NETWORK PASS close6 / 9.04691791534424 m / practice wallet and vehicle unchanged
+PASS browser observed native purchase

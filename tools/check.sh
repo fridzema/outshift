@@ -14,7 +14,7 @@ checked import ./run.sh --headless --import
 while IFS= read -r -d '' file; do
     echo "Validating $file"
     checked "parse-${file//\//_}" ./run.sh --headless --check-only --script "$file"
-done < <(find . -type d \( -name .godot -o -name build -o -name .git \) -prune -o -name '*.gd' -print0)
+done < <(find . -type d \( -name .godot -o -name backend -o -name build -o -name .git \) -prune -o -name '*.gd' -print0)
 ./verify.sh
 checked pack ./pack.sh
 cp artifacts/OUTSHIFT.pck "$EVIDENCE/"
