@@ -54,5 +54,6 @@ Collection windows are now used by both shipped clients. Legacy requests still a
 |P1|Player workshop business: license, staff, bookings, escrowed fees, labour split|Done|workshop.mjs|
 |P1|More skill unlocks, valuation in market listings|Open|-|
 |P1|Native workshop operations through Godot; Vue migration of remaining routes|Open|-|
-|P2|Social garage room: admission tickets in Node, hand-written RFC 6455 room server, Godot WebSocketPeer, two headless clients|Next|social permissions done|
-|P2|Authoritative time trial|Open|-|
+|P2|Harbor room: tickets, room process, Godot client, in-world view, two native clients|Done|roomtest.mjs, harbor-room.png|
+|P2|Room moderation (moderator removal), wss/TLS, measured capacity|Open|-|
+|P2|Authoritative time trial|Next|-|
