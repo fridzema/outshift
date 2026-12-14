@@ -44,10 +44,12 @@ Collection windows are now used by both shipped clients. Legacy requests still a
 |P1|Crew roles, invites, succession, permanent contributions|Done|crew.mjs, living.mjs|
 |P0|Server-side market search and filters, keyset history cursors (time+id), bounded legacy snapshot|Done|search.mjs, browser.mjs|
 |P0|Multi-tab browser single-command lock|Done|browser.mjs (two real tabs)|
-|P0|Native generalized receipts beyond purchases|Next|-|
+|P0|Native durable recovery for every action, phone workshop operations|Done|online_test.gd, browser verify|
 |P0|Escrow legs tagged per order, escrow_held reconciliation|Done|living.mjs, migrate.mjs|
 |P1|Production chains and verified skills|Done|chain.mjs, bench UI|
-|P1|Generalized contracts, provenance events, condition-based valuation, more skill unlocks|Open|-|
+|P1|Material and component contracts with chosen terms|Done|chain.mjs|
+|P1|Three-driver vertical slice on PostgreSQL|Done|scenario.mjs (native part in online_test.gd)|
+|P1|Structured provenance events, condition-based valuation, more skill unlocks|Next|-|
 |P1|Profiles, friends, blocking, reporting, privacy; first business|Open|-|
 |P1|Native workshop operations through Godot; Vue migration of remaining routes|Open|-|
 |P2|Social garage room (built-in WebSockets), authoritative time trial|Open|needs P1 social permissions|
