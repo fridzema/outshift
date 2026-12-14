@@ -12,3 +12,4 @@ Pending commands are scoped by actor and stored without credentials. X-Actor det
 
 ## Mission VI
 Starter laundering is narrowed by bound provenance (see ECONOMY.md) and an hourly per-IP registration limit. Never set GRANT_POLICY=open outside disposable test runs.
+Browser command recovery holds an account-scoped Web Lock from the pending-record check until the response or receipt resolves, so a second tab cannot send or overwrite an unresolved command (browser.mjs exercises this with two real tabs). A storage write failure aborts before sending. 400, 409 and 429 clear the record because the server rolled back or never ran the command; an unknown receipt never does. Browsers without Web Locks fall back to the earlier single-record check.

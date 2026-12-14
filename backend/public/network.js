@@ -6,6 +6,12 @@ function remember(data) {
   else localStorage.removeItem(slot())
   pending=data
 }
+// One unresolved command per account across every tab. The account-scoped Web Lock is held from the
+// pending-record check until the response or receipt is resolved, so another tab cannot overwrite it.
+function exclusive(run){
+  if(!navigator.locks) return run()
+  return navigator.locks.request(slot(),{ifAvailable:true},lock=>lock?run():notify('Another tab is completing a transfer. Try again in a moment.',true))
+}
 
 const main = document.querySelector('main')
 const nav = document.querySelector('nav')
@@ -217,7 +223,11 @@ async function request(path,data) {
         draw()
         return
       }
-      remember(data)
+      try { remember(data) } catch {
+        pending=null
+        notify('Browser storage is unavailable, so the transfer was not sent.',true)
+        return
+      }
     }
     const res=await fetch('/api/v1/'+path,{
       method:data?'POST':'GET',signal:controller.signal,
@@ -232,7 +242,7 @@ async function request(path,data) {
         if(initial) return
       }
       if(path==='action' && state){
-        if([400,409].includes(res.status)) remember(null)
+        if([400,409,429].includes(res.status)) remember(null)
         draw()
       }
       notify(body.error||'Please retry later',true)
@@ -287,14 +297,14 @@ async function request(path,data) {
   }
 }
 function mutate(args){
-  if(!pending && !busy) request('action',{...args,key:crypto.randomUUID()})
+  if(!pending && !busy) exclusive(()=>request('action',{...args,key:crypto.randomUUID()}))
 }
 document.addEventListener('click',e=>{
   const button=e.target.closest('button')
   if(!button || busy) return
   const d=button.dataset
   if('toggle' in d){registering=!registering;auth()}
-  if('retry' in d && pending) request('action',pending)
+  if('retry' in d && pending) exclusive(()=>request('action',pending))
   if('refresh' in d) request('state')
   if('logout' in d) request('logout',{})
   if(d.action) {

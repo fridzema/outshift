@@ -10,7 +10,8 @@ const output="../artifacts/mission5"
 await mkdir(output,{recursive:true})
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM || (process.platform==='darwin'?'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome':'/usr/bin/chromium')})
 try{
-  const page=await browser.newPage({viewport:{width:1366,height:900}})
+  const context=await browser.newContext({viewport:{width:1366,height:900}})
+  const page=await context.newPage()
   page.setDefaultTimeout(7500)
   const errors=[]
   page.on('pageerror',err=>errors.push(err.message))
@@ -102,8 +103,30 @@ try{
   const refund=await send(button('Cancel order'))
   assert.equal(refund.balance,posted.balance+3500)
   await capture('commission')
+  // Two tabs of the same account: while tab one holds an unresolved command, tab two must not send or overwrite it.
+  const second=await context.newPage()
+  second.on('pageerror',err=>errors.push(err.message))
+  await second.goto(page.url());await second.locator('nav a[href="#works"]').waitFor()
+  let release
+  const held=new Promise(r=>release=r)
+  await page.route('**/api/v1/action',async route=>{await held;await route.continue()})
+  await visit('inventory')
+  const first=page.waitForResponse(r=>r.url().endsWith('/api/v1/action'))
+  await button('Buy alloy · $10').click()
+  await page.waitForFunction(()=>Object.keys(localStorage).some(k=>k.startsWith('network.pending.')))
+  const record=await page.evaluate(()=>JSON.stringify(Object.entries(localStorage).filter(([k])=>k.startsWith('network.pending.'))))
+  await second.locator('nav a[href="#inventory"]').click()
+  const sent=[]
+  second.on('request',r=>{if(r.url().endsWith('/api/v1/action'))sent.push(r)})
+  await second.getByRole('button',{name:'Buy alloy · $10',exact:true}).click()
+  await second.getByText('Another tab is completing a transfer. Try again in a moment.').waitFor()
+  assert.equal(sent.length,0)
+  assert.equal(await second.evaluate(()=>JSON.stringify(Object.entries(localStorage).filter(([k])=>k.startsWith('network.pending.')))),record)
+  release();await first;await page.unroute('**/api/v1/action')
+  await page.waitForFunction(()=>!Object.keys(localStorage).some(k=>k.startsWith('network.pending.')))
+  await second.close()
   assert.deepEqual(errors,[])
-  console.log('PASS browser craft, listing, purchase, installation, seller notification and settlement')
+  console.log('PASS browser craft, listing, purchase, installation, seller notification, settlement and cross-tab single command')
 }finally{
   await browser.close()
 }
