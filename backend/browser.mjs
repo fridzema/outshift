@@ -46,9 +46,12 @@ try{
   await page.goto('http://127.0.0.1:4177')
   if(process.env.NETWORK_VERIFY){
     const final=await sign(b,false)
-    assert.equal(final.balance,89600)
+    // Native: alloy purchase, recovered steel (1500), three rubber (2400) and slide fabrication fee (400).
+    assert.equal(final.balance,89600-1500-2400-400)
     assert.equal(final.materials,1)
-    console.log('PASS browser observed native purchase')
+    assert.deepEqual([final.resources.steel.qty,final.resources.rubber.qty],[1,0])
+    assert.equal(final.assets.filter(a=>a.model==='slide').length,1)
+    console.log('PASS browser observed native purchase, recovered steel and native fabrication')
     await browser.close()
     process.exit(0)
   }

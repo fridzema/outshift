@@ -71,10 +71,10 @@ func receive(result,status,_headers,bytes):
 		snapshot={}
 		pending={}
 	if result!=HTTPRequest.RESULT_SUCCESS or not data is Dictionary:
-		message="Connection lost. Refresh or retry the pending purchase."
+		message="Connection lost. Retry sends the same action safely."
 	elif status!=200 and status!=201:
 		message=str(data.get("error","Request failed")).left(65)
-		if route_sent=="action" and status in [400,409]:clear_purchase()
+		if route_sent=="action" and status in [400,409,429]:clear_purchase()
 	elif route_sent.begins_with("state?more=") and data.get("more") in ["assets","listings"]:
 		var kind=data.more
 		if data.id!=snapshot.id or data.revision!=snapshot.revision or snapshot.next.get(kind)!=data.after:
@@ -101,7 +101,7 @@ func receive(result,status,_headers,bytes):
 			clear_purchase()
 			request("state")
 			return
-		message="No receipt yet. Retry uses the same order ID."
+		message="No receipt yet. Retry uses the same action ID."
 	elif data.get("version")==1 and data.has_all(["id","name","balance","assets","listings","notifications","xp","materials","ledger"]) and data.get("token",token):
 		token=data.get("token",token)
 		data.erase("token")
@@ -123,12 +123,15 @@ func receive(result,status,_headers,bytes):
 	if practice:stop()
 	else:redraw()
 
-# Only the two UUIDs cross process restarts. Replay always needs explicit input.
-func purchase_path()->String:
-	return "user://network-buy-"+(endpoint+"/"+snapshot.id).sha256_text()+".txt"
+# Every online command is durable. Only the operation and its ids or amounts cross a restart, never credentials.
+# The record is account-scoped and written atomically before sending; retries reuse the exact body and key.
+const OPS={"buy":["listing"],"buyResource":["model"],"fabricate":["model"],"dismantle":["asset"],"manufacture":[],"collect":["job"],"remove":["asset"],"supply":["model"]}
+
+func command_path()->String:
+	return "user://network-cmd-"+(endpoint+"/"+snapshot.id).sha256_text()+".json"
 
 func clear_purchase():
-	if pending:DirAccess.remove_absolute(ProjectSettings.globalize_path(purchase_path()))
+	if pending:DirAccess.remove_absolute(ProjectSettings.globalize_path(command_path()))
 	pending={}
 
 func valid_uuid(value:String)->bool:
@@ -138,31 +141,54 @@ func valid_uuid(value:String)->bool:
 		if parts[i].length()!=[8,4,4,4,12][i] or not parts[i].is_valid_hex_number():return false
 	return true
 
-func recover_purchase():
-	var path=purchase_path()
-	if not FileAccess.file_exists(path):return
-	var ids=FileAccess.get_file_as_string(path).split(" ")
-	if ids.size()==2 and valid_uuid(ids[0]) and valid_uuid(ids[1]):
-		pending={"op":"buy","key":ids[0],"listing":ids[1]}
-	else:
-		message="Damaged order record. Check your ledger."
+func valid_command(body)->bool:
+	if not body is Dictionary or not OPS.has(body.get("op")) or not valid_uuid(str(body.get("key",""))):return false
+	var allowed=OPS[body.op]+["op","key"]
+	for k in body:
+		if not k in allowed or not body[k] is String or str(body[k]).length()>40:return false
+	return body.size()==allowed.size()
 
-func purchase(listing):
+func recover_purchase():
+	var path=command_path()
+	# Mission V clients stored an unresolved purchase as "key listing"; convert it without losing it.
+	var legacy="user://network-buy-"+(endpoint+"/"+snapshot.id).sha256_text()+".txt"
+	if not FileAccess.file_exists(path) and FileAccess.file_exists(legacy):
+		var ids=FileAccess.get_file_as_string(legacy).split(" ")
+		if ids.size()==2 and valid_uuid(ids[0]) and valid_uuid(ids[1]):
+			var f=FileAccess.open(path,FileAccess.WRITE)
+			if f:
+				f.store_string(JSON.stringify({"op":"buy","key":ids[0],"listing":ids[1]}))
+				f.close()
+				DirAccess.remove_absolute(ProjectSettings.globalize_path(legacy))
+	if not FileAccess.file_exists(path):return
+	var body=JSON.parse_string(FileAccess.get_file_as_string(path))
+	if valid_command(body):pending=body
+	else:message="Damaged action record. Check your ledger."
+
+func command(body:Dictionary):
 	if busy or pending:return
 	var h=Crypto.new().generate_random_bytes(16).hex_encode()
-	pending={"op":"buy","listing":listing,"key":"%s-%s-4%s-a%s-%s"%[h.left(8),h.substr(8,4),h.substr(13,3),h.substr(17,3),h.right(12)]}
-	var path=purchase_path()
-	var file=FileAccess.open(path+".new",FileAccess.WRITE)
-	if file:
-		file.store_string(pending.key+" "+listing)
-		file.flush()
-		file.close()
-	if not file or FileAccess.get_file_as_string(path+".new")!=pending.key+" "+listing or DirAccess.rename_absolute(ProjectSettings.globalize_path(path+".new"),ProjectSettings.globalize_path(path))!=OK:
-		message="Could not record order. Purchase not sent."
-		pending={}
+	body.key="%s-%s-4%s-a%s-%s"%[h.left(8),h.substr(8,4),h.substr(13,3),h.substr(17,3),h.right(12)]
+	if not valid_command(body):
+		message="Unsupported action."
 		redraw()
 		return
+	var text=JSON.stringify(body)
+	var path=command_path()
+	var file=FileAccess.open(path+".new",FileAccess.WRITE)
+	if file:
+		file.store_string(text)
+		file.flush()
+		file.close()
+	if not file or FileAccess.get_file_as_string(path+".new")!=text or DirAccess.rename_absolute(ProjectSettings.globalize_path(path+".new"),ProjectSettings.globalize_path(path))!=OK:
+		message="Could not record action. Nothing was sent."
+		redraw()
+		return
+	pending=body
 	request("action",pending)
+
+func purchase(listing):
+	command({"op":"buy","listing":listing})
 
 func fingerprint(id):
 	var parts=[]
@@ -251,7 +277,7 @@ func draw_phone(ui):
 	ui.choice("Disconnect" if token else "Back",leave,150)
 	if busy:return
 	if pending:
-		ui.choice("Retry purchase",request.bind("action",pending),205)
+		ui.choice("Retry "+str(pending.op),request.bind("action",pending),205)
 	ui.choice("Refresh",request.bind("state"))
 	ui.note("%s     /     $%.2f     •     %d XP"%[snapshot.name,snapshot.balance/100.,snapshot.xp],26,ui.ICE)
 	ui.line()
@@ -280,7 +306,11 @@ func draw_phone(ui):
 					ui.choice("Preview model",inspect_model.bind(a.model),180)
 			ui.section("STORAGE    /    %d ALLOY"%snapshot.materials)
 			for a in snapshot.assets:
-				if a.kind=="component" and not a.vehicle:ui.note("%s   •   %d%%"%[a.model,a.hp])
+				if a.kind=="component" and not a.vehicle:
+					ui.note("%s   •   %d%%"%[a.model,a.hp])
+					if not a.listed and not pending:
+						ui.line()
+						ui.choice("Dismantle",command.bind({"op":"dismantle","asset":a.id}),150)
 		"Market":
 			if not snapshot.listings:ui.note("No offers. Refresh for new listings.")
 			for offer in snapshot.listings:
@@ -289,11 +319,30 @@ func draw_phone(ui):
 					ui.line()
 					ui.choice("Buy   /   $%.2f"%(offer.price/100.),purchase.bind(offer.id),220)
 		"Works":
-			ui.note("Manufacturing   /   %d alloy"%snapshot.materials,21,ui.ICE)
+			var res=snapshot.get("resources",{})
+			ui.note("Bench   /   %d alloy  •  %d steel  •  %d rubber  •  %d electronics"%[snapshot.materials,res.get("steel",{}).get("qty",0),res.get("rubber",{}).get("qty",0),res.get("electronics",{}).get("qty",0)],20,ui.ICE)
+			if not pending:
+				ui.line()
+				for r in ["steel","rubber","electronics"]:
+					for d in snapshot.get("dealer",[]):
+						if d.model==r and d.stock>0:ui.choice("%s $%.2f"%[r.capitalize(),d.price/100.],command.bind({"op":"buyResource","model":r}),150)
+				var skills=snapshot.get("skills",{})
+				for model in snapshot.get("recipes",{}):
+					var r=snapshot.recipes[model]
+					if r.skill==null or skills.get(r.skill[0],0)>=r.skill[1]:
+						ui.line()
+						ui.choice("Fabricate "+{"tour6":"Touring 6","slide":"Slide tires","rs":"RS engine"}.get(model,model),command.bind({"op":"fabricate","model":model}),240)
 			var jobs=snapshot.get("jobs",[])
-			if not jobs:ui.note("Start a batch in OUTSHIFT Network.")
+			var idle=true
 			for job in jobs:
 				ui.note("Rally 6   •   "+str(job.status).capitalize())
+				if job.status!="collected":idle=false
+				if job.status=="ready" and not pending:
+					ui.line()
+					ui.choice("Collect gearbox",command.bind({"op":"collect","job":job.id}),200)
+			if idle and not pending and snapshot.materials>=3:
+				ui.line()
+				ui.choice("Start Rally 6 press   /   3 alloy + $5",command.bind({"op":"manufacture"}),300)
 			ui.section("SUPPLY BOARD")
 			var orders=snapshot.get("orders",[])
 			if not orders:ui.note("No supply orders.")

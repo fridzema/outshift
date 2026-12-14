@@ -65,6 +65,39 @@ func run():
 		while n.busy:await process_frame
 		assert(n.snapshot.balance==89600 and n.snapshot.materials==1)
 		print("PASS isolated modified save, exact vehicle and part UUIDs, native alloy purchase")
+		# Committed on the server, reply lost, client terminated: the record survives and resolves exactly once.
+		var steel=func():return n.snapshot.get("resources",{}).get("steel",{}).get("qty",0)
+		var before=steel.call()
+		var body={"op":"buyResource","model":"steel","key":"6f1c2a9e-0b7d-4c4a-9d2e-%012d"%(Time.get_ticks_usec()%1000000000000)}
+		var record=FileAccess.open(n.command_path(),FileAccess.WRITE)
+		record.store_string(JSON.stringify(body))
+		record.close()
+		var raw=HTTPRequest.new()
+		raw.process_mode=Node.PROCESS_MODE_ALWAYS
+		root.add_child(raw)
+		raw.request(n.endpoint+"/api/v1/action",PackedStringArray(["Content-Type: application/json","X-Outshift: 1","Authorization: Bearer "+n.token]),HTTPClient.METHOD_POST,JSON.stringify(body))
+		await raw.request_completed
+		raw.queue_free()
+		n.leave()
+		while n.busy:await process_frame
+		g.ui.menu("online")
+		n.login(n.endpoint,user,OS.get_environment("NETWORK_PASSWORD"))
+		while n.busy or n.pending:
+			await process_frame
+			if not n.busy and n.pending:break
+		assert(not n.pending and not FileAccess.file_exists(n.command_path()))
+		assert(steel.call()==before+1)
+		# Native workshop operations through the phone UI path: fabricate slide tires from dealer rubber.
+		for i in 3:
+			n.command({"op":"buyResource","model":"rubber"})
+			while n.busy:await process_frame
+		n.switch("Works")
+		var tires=n.snapshot.assets.filter(func(a):return a.model=="slide").size()
+		n.command({"op":"fabricate","model":"slide"})
+		while n.busy:await process_frame
+		assert(n.snapshot.assets.filter(func(a):return a.model=="slide").size()==tires+1 and not n.pending)
+		await capture("network-works")
+		print("PASS native lost-reply recovery after restart settled once, phone fabrication")
 	n.leave()
 	while n.busy:await process_frame
 	assert(not n.token and g.ui.page=="title")
