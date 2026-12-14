@@ -98,6 +98,15 @@
     ],
     "transfer": [
       "name"
+    ],
+    "buyResource": [
+      "model"
+    ],
+    "dismantle": [
+      "asset"
+    ],
+    "fabricate": [
+      "model"
     ]
   }
 }

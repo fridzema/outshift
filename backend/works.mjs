@@ -1,5 +1,6 @@
 import {check,uuid,money,issue,useMaterials,draw} from './economy.mjs'
 import {contribute} from './community.mjs'
+import {gain} from './chains.mjs'
 
 // The caller holds the actor's row lock and owns the receipt transaction.
 export async function worksState(q,id){
@@ -29,6 +30,7 @@ export async function work(q,p,b){
    VALUES($1,'component','close6','gearbox',ARRAY[$2::text],$3) RETURNING id`,[id,'Forged by '+p.name+' • '+job,j.bound])
   await q('UPDATE production_jobs SET output=$2 WHERE id=$1',[job,part.id])
   await contribute(q,id,'press')
+  await gain(q,id,'manufacturing')
  }else if(op==='project'){
   const bound=(await money(q,id,null,await draw(q,'project'),'Dock salvage • Kestrel'))>0
   const [car]=await q(`INSERT INTO assets(owner,kind,model,hp,km,history,bound)
@@ -44,6 +46,7 @@ export async function work(q,p,b){
     [vehicle,id,'Restored by '+p.name+' • 184252 km'])
   check(rows.length,'Fit Rally 6, engine and tires to an unlisted project')
   await money(q,id,null,12000,'Restore '+vehicle)
+  await gain(q,id,'restoration',3)
  }else if(op==='commission'){
   check(!(await q('SELECT id FROM alloy_orders WHERE owner=$1 AND settled_at IS NULL',[id])).length,'Close your active order first')
   const [o]=await q('INSERT INTO alloy_orders(owner) VALUES($1) RETURNING id,price',[id])
@@ -62,6 +65,7 @@ export async function work(q,p,b){
    await money(q,null,id,o.price,'Fulfilled '+order,o.bound,order)
    await q("UPDATE alloy_orders SET status='delivered',settled_at=now() WHERE id=$1",[order])
    await contribute(q,id,'delivery')
+   await gain(q,id,'logistics')
   }else{
    check(op==='cancelOrder')
    if(o.contractor===id&&!o.expired){

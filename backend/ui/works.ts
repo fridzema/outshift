@@ -1,6 +1,6 @@
 import {createApp,h,ref} from 'vue'
 
-interface Asset {id:string; kind:string; model:string; hp:number; km:number; listed:boolean; vehicle:string|null}
+interface Asset {id:string; kind:string; model:string; slot?:string|null; bound?:boolean; hp:number; km:number; listed:boolean; vehicle:string|null}
 interface Snapshot {
   id:string; name:string; assets:Asset[]; materials:number
   jobs:{id:string;status:string;ready_at:string}[]
@@ -8,6 +8,10 @@ interface Snapshot {
   crews:{id:string;name:string;founder:string;members:string[];size:number;open:boolean;score:number}[]
   crew:{id:string;name:string;open:boolean;role:'owner'|'officer'|'member';roster:{name:string;role:string}[];log:{kind:string;actor:string|null;subject:string|null;points:number}[]}|null
   invites:{id:string;name:string;by:string}[]
+  resources:Record<'steel'|'rubber'|'electronics',{qty:number;bound:number}>
+  skills:Partial<Record<'mechanics'|'manufacturing'|'trading'|'restoration'|'logistics',number>>
+  recipes:Record<string,{steel?:number;rubber?:number;electronics?:number;alloy?:number;fee:number;skill:[string,number]|null}>
+  dealer?:{model:string;stock:number;price:number}[]
   shows:{id:string;name:string;model:string;km:number;hp:number}[]
 }
 const id=(s:string)=>s.slice(0,8).toUpperCase()
@@ -61,6 +65,22 @@ export function mountWorkshop(target:Element,s:Snapshot) {
           c.model==='kestrel'&&c.hp===36?action('Restore · $120','restore',{vehicle:c.id},true):null,
           s.shows.some(v=>v.id===c.id)?action('Hide display','hide'):action('Show publicly','showcase',{vehicle:c.id}),link('Fit parts →','inventory')
         ])]))),
+      bar('Fabrication bench'),h('p','Strip spare parts into materials, then build components. Worn parts return less.'),
+      h('section',{class:'grid'},[
+        h('article',[caption('Materials'),...(['steel','rubber','electronics'] as const).map(r=>{
+          const d=s.dealer?.find(x=>x.model===r)
+          return h('div',{class:'row'},[h('span',r[0].toUpperCase()+r.slice(1)+' · '+s.resources[r].qty+(s.resources[r].bound?' ('+s.resources[r].bound+' starter)':'')),
+            d&&d.stock?action('Buy · $'+(d.price/100).toFixed(2),'buyResource',{model:r}):caption('Sold out')])}),
+          h('p','Alloy · '+s.materials)]),
+        ...Object.entries(s.recipes).map(([model,r])=>{
+          const need=(['steel','rubber','electronics'] as const).filter(k=>r[k]).map(k=>r[k]+' '+k).concat(r.alloy?[r.alloy+' alloy']:[]).join(' + ')
+          const locked=r.skill&&(s.skills[r.skill[0] as keyof Snapshot['skills']]??0)<r.skill[1]
+          return h('article',[caption(locked?'Requires '+r.skill![0]+' '+r.skill![1]:'Recipe'),h('h2',({tour6:'Touring 6 gearbox',slide:'Slide tires',rs:'RS engine'} as Record<string,string>)[model]??model),h('p',need+' + $'+(r.fee/100).toFixed(2)),
+            locked?null:action('Fabricate '+model,'fabricate',{model})])}),
+        h('article',[caption('Skills'),...(['mechanics','manufacturing','trading','restoration','logistics'] as const).map(k=>h('div',{class:'row'},[h('span',k[0].toUpperCase()+k.slice(1)),h('strong',String(s.skills[k]??0))]))]),
+        h('article',[caption('Spare parts'),...s.assets.filter(a=>a.kind==='component'&&!a.vehicle&&!a.listed).slice(0,8).map(a=>h('div',{class:'row'},[h('span',a.model+' · '+a.hp+'%'),action('Dismantle','dismantle',{asset:a.id})])),
+          s.assets.some(a=>a.kind==='component'&&!a.vehicle&&!a.listed)?null:h('p','Remove a part in Garage to strip it here.')])
+      ]),
       bar('Crews'),h('p','Pressed batches and fulfilled deliveries earn permanent points for the crew you belong to at the time.'),
       h('section',{class:'grid'},[
         ...s.invites.map(i=>h('article',[caption('Invitation from '+i.by),h('h2',i.name),h('div',{class:'actions'},[action('Accept invite','join',{crew:i.id},true),action('Decline','decline',{crew:i.id})])])),

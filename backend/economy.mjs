@@ -1,5 +1,6 @@
 import {community} from './community.mjs'
 import {work} from './works.mjs'
+import {chain,gain} from './chains.mjs'
 import contract from './contract.json' with {type:'json'}
 const fields=new Map(Object.entries(contract.actions))
 export const prices={alloy:1000,vela:50000,kestrel:80000,atlas:70000,factory:12000,rs:22000,stock6:8000,close6:15000,tour6:11000,road:4000,sport:8000,slide:7000}
@@ -63,6 +64,7 @@ export async function act(q,p,b){
  await q('UPDATE players SET revision=revision+1 WHERE id=ANY($1)',[affected])
  await q('INSERT INTO receipts SELECT id,$2,$3,revision,now() FROM players WHERE id=$1',[id,key,b])
  if(['found','join','leave','showcase','hide','invite','decline','policy','promote','demote','kick','transfer'].includes(op))return community(q,p,b)
+ if(['buyResource','dismantle','fabricate'].includes(op))return chain(q,p,b)
  if(['manufacture','collect','project','restore','commission','accept','deliver','cancelOrder'].includes(op))return work(q,p,b)
  async function stock(delta){
   check((await q('UPDATE players SET materials=materials+$2 WHERE id=$1 AND materials+$2>=0 RETURNING id',[id,delta])).length,'Need more alloy')
@@ -121,6 +123,7 @@ export async function act(q,p,b){
   }else{
    check(l.seller!==id)
    await money(q,id,l.seller,l.price,'Market '+listing)
+   await gain(q,l.seller,'trading')
    if(!l.asset)await stock(1)
    else{
     await q('DELETE FROM showcases WHERE vehicle=$1',[l.asset])

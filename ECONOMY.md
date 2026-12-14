@@ -19,3 +19,7 @@ NPC supply is finite. Each model has stock, a cap and an hourly restock rate, re
 
 ## Mission VI • Escrow legs (migration 7)
 Every escrow, payout and refund transfer carries the order UUID in transfers.escrow; legacy legs were backfilled from their memos. The escrow_held view gives held cents per order. Invariant, asserted in living.mjs and on the populated upgrade: held equals price while unsettled and zero once settled. Escrow is therefore reconciled independently of other treasury mint and sink transfers. It is still treasury-backed, not a separate wallet.
+
+## Mission VI • Production chains and skills (migration 8)
+Three chains share inputs. Salvage: dismantle an unlisted loose component (consumed, history kept) into steel, rubber or electronics; parts below 50% return half. Tires: 3 rubber + $4 make Slide tires. Drivetrain: 2 steel + 1 alloy + $8 make a Touring 6 gearbox; 3 steel + 2 electronics + $40 make an RS engine and require Manufacturing 3. Steel, rubber and scarce electronics also come from the finite dealer. Inputs are consumed bound-first and any bound input binds the output.
+Skills rise only from server-verified operations: Mechanics (dismantling), Manufacturing (press collection, fabrication), Trading (completed sales as seller), Restoration (+3 per restore), Logistics (commission deliveries). Only the RS gate exists so far; Trading can still be farmed by colluding accounts.

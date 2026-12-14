@@ -7,6 +7,7 @@ node migrate.mjs
 node provenance.mjs
 node crew.mjs
 node search.mjs
+node chain.mjs
 export REGISTER_LIMIT=1000
 export GRANT_POLICY=open # legacy trade fixtures predate starter provenance
 node test.mjs
