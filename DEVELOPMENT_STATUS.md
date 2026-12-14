@@ -100,3 +100,8 @@ Delivered on branch mission-vi, each with a passing full ./backend/check.sh: sta
 Limitations: farming is narrowed, not prevented. Native client does not yet show dealer stock or crew roles. The 390 px workshop capture shows the hero repeated down the page in the full-page screenshot; not yet checked against the previous reference. No device, room or authoritative driving work yet.
 
 Exact next task: server-side marketplace search (GET page?kind=market with model/kind/seller/price filters, keyset on (price,id)) and time+id cursors for ledger, then remove the client-side filter on loaded listings in public/network.js.
+
+## Mission VI • second increment, 2026-12-14
+Added on mission-vi, each with a passing full ./backend/check.sh on the M5 Pro Mac: server-side market search with keyset cursors and chronological ledger history (migration 6), a cross-tab Web Lock for browser commands with storage-failure and 429 handling, escrow legs tagged per order with an escrow_held view (migration 7), bounded deprecated legacy snapshots, and three production chains with steel, rubber, electronics and five verified skills (migration 8) plus a Vue fabrication bench. The populated-upgrade test now runs v2 to v8. Inspected the 1366 px bench capture. Offline Godot suite not rerun (no GDScript changed).
+
+Exact next task: generalize native durable receipts in src/network.gd from purchases to every action (store key and exact body per account, retry with the same key, resolve via GET receipt), then expose dealer stock, resources and fabrication through the phone and Motor Works stations.

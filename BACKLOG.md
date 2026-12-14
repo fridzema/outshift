@@ -42,10 +42,12 @@ Collection windows are now used by both shipped clients. Legacy requests still a
 |P0|Populated v2 upgrade and failed-migration rollback|Done|migrate.mjs (v2→v5)|
 |P1|Finite dealer stock, timed restock, scarcity price|Done|provenance.mjs|
 |P1|Crew roles, invites, succession, permanent contributions|Done|crew.mjs, living.mjs|
-|P0|Server-side market search and filters, keyset history cursors (time+id), bounded legacy snapshot|Next|-|
-|P0|Multi-tab browser command records, native generalized receipts|Open|-|
-|P0|Explicit escrow liability table separate from treasury|Open|-|
-|P1|Production chains (steel, rubber, electronics), generalized contracts, skills, provenance events, valuation|Open|-|
+|P0|Server-side market search and filters, keyset history cursors (time+id), bounded legacy snapshot|Done|search.mjs, browser.mjs|
+|P0|Multi-tab browser single-command lock|Done|browser.mjs (two real tabs)|
+|P0|Native generalized receipts beyond purchases|Next|-|
+|P0|Escrow legs tagged per order, escrow_held reconciliation|Done|living.mjs, migrate.mjs|
+|P1|Production chains and verified skills|Done|chain.mjs, bench UI|
+|P1|Generalized contracts, provenance events, condition-based valuation, more skill unlocks|Open|-|
 |P1|Profiles, friends, blocking, reporting, privacy; first business|Open|-|
 |P1|Native workshop operations through Godot; Vue migration of remaining routes|Open|-|
 |P2|Social garage room (built-in WebSockets), authoritative time trial|Open|needs P1 social permissions|
