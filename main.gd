@@ -334,12 +334,23 @@ func cinematic():
 	env.ssil_radius=4.
 	env.ssil_intensity=.9
 	env.glow_intensity=.55
-	env.glow_bloom=.06
-	env.glow_hdr_threshold=1.25
+	env.glow_bloom=0.
+	for level in 7:env.set_glow_level(level,[0.,1.,.8,.4,.1,0.,0.][level])
+	env.glow_hdr_threshold=1.6
 	env.glow_hdr_scale=1.6
 	env.glow_blend_mode=Environment.GLOW_BLEND_MODE_SCREEN
 	env.adjustment_saturation=1.18
 	env.adjustment_contrast=1.14
+	# A dim night sky that only feeds reflections and ambient, so paint, glass and chrome have something to mirror.
+	var sky_mat=ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color=Color("0b1424")
+	sky_mat.sky_horizon_color=Color("3d5a80")
+	sky_mat.ground_horizon_color=Color("2a3b52")
+	sky_mat.ground_bottom_color=Color("0a0f18")
+	sky_mat.sun_angle_max=1.
+	env.sky=Sky.new()
+	env.sky.sky_material=sky_mat
+	env.reflected_light_source=Environment.REFLECTION_SOURCE_SKY
 	var vp=get_viewport()
 	vp.msaa_3d=Viewport.MSAA_4X
 	vp.screen_space_aa=Viewport.SCREEN_SPACE_AA_SMAA
@@ -361,6 +372,10 @@ func settings():
 		env.volumetric_fog_anisotropy=.6
 		env.fog_density=.005 if night else .001
 		env.ambient_light_energy*=1.35
+		var sky_mat=env.sky.sky_material
+		sky_mat.sky_horizon_color=Color("3d5a80") if night else Color("a9c4dc")
+		sky_mat.sky_top_color=Color("0b1424") if night else Color("5d86b8")
+		sky_mat.ground_horizon_color=Color("2a3b52") if night else Color("8a9aa8")
 		sun.light_energy*=1.5
 	env.ambient_light_color=Color("91b9ed" if night else "c3daff")
 	env.ambient_light_energy=.36 if night else .54

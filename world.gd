@@ -136,10 +136,12 @@ func district():
 					flush(160)
 			for k in 7:prop(x-28+6*k,z-33,k)
 
+var hifi:=RenderingServer.get_current_rendering_method()=="forward_plus"
+
 func settings():
 	street.set_shader_parameter("wet",1. if night else 0.)
-	street.set_shader_parameter("hifi",1. if RenderingServer.get_current_rendering_method()=="forward_plus" else 0.)
-	neon.emission_energy_multiplier=2.1 if night else .2
+	street.set_shader_parameter("hifi",1. if hifi else 0.)
+	neon.emission_energy_multiplier=(3.4 if hifi else 2.1) if night else .2
 	for i in trees.size(): trees[i].visible=quality or i%2==0
 	for l in pool:l.visible=false
 	if night: refresh_lights()
@@ -179,13 +181,19 @@ func refresh_lights():
 	positions.resize(6)
 	colors.resize(6)
 	var count=6 if quality else 4
-	for i in count:
+	# Forward+ clusters lights cheaply: light every nearby lamp, mirror only the closest six in the shader.
+	var lit=mini(pool.size() if quality else 10,lamps.size())
+	var reach=62. if hifi else 34.
+	for i in lit:
 		var l=pool[i]
 		var d=lamps[i][0].distance_to(focus)
-		l.visible=d<34.
-		l.position=lamps[i][0]
+		l.visible=d<reach
+		l.position=lamps[i][0]+(Vector3(0,-.5,0) if hifi else Vector3.ZERO)
 		l.light_color=lamps[i][1]
-		l.light_energy=3.6*(1.-smoothstep(15.,34.,d))
+		l.light_energy=(5. if hifi else 3.6)*(1.-smoothstep(reach*.45,reach,d))
+	for i in range(lit,pool.size()):pool[i].visible=false
+	for i in count:
+		var l=pool[i]
 		positions[i]=l.position
 		var tint=l.light_color.srgb_to_linear()
 		colors[i]=Vector3(tint.r,tint.g,tint.b)*l.light_energy*.36
@@ -213,11 +221,19 @@ func _ready():
 			population.commuter(x,z,false)
 			population.commuter(x,z,true)
 			population.commuter(x,z,true)
-	for i in 6:
-		var l=OmniLight3D.new()
+	for i in 24 if hifi else 6:
+		# Forward+: downward cones under the lamp head, so the fixture itself is not blown out.
+		var l:Light3D=SpotLight3D.new() if hifi else OmniLight3D.new()
 		l.physics_interpolation_mode=PHYSICS_INTERPOLATION_MODE_OFF
-		l.omni_range=15.
-		l.omni_attenuation=1.3
+		if hifi:
+			l.rotation.x=-PI*.5
+			l.spot_range=16.
+			l.spot_angle=64.
+			l.spot_attenuation=.8
+			l.light_specular=.12
+		else:
+			l.omni_range=15.
+			l.omni_attenuation=1.3
 		l.light_size=.4
 		add_child(l)
 		pool.append(l)

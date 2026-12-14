@@ -180,6 +180,7 @@ func _mount_body():
 	add_child(model)
 	nose = model.get_node("Fascia")
 	glazing.shader = preload("res://assets/vehicles/glazing.gdshader")
+	glazing.set_shader_parameter("hifi",1. if RenderingServer.get_current_rendering_method()=="forward_plus" else 0.)
 	blink = [_mat("ff940e",.1,.1),_mat("ff940e",.1,.1)]
 	var dynamic := {"Enamel":paint, "Wheel":trim, "Brake":stop,
 		"Right":blink[1],"Left":blink[0],"Glazing":glazing}

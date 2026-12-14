@@ -118,7 +118,7 @@ void fragment() {
 		// Wet asphalt is darker and close to a mirror; SSR supplies the neon.
 		float soak = wet*hifi*(1.-gravel);
 		ALBEDO *= 1.-.42*soak;
-		ROUGHNESS = max(.05,ROUGHNESS-soak*(.14+.1*water));
+		ROUGHNESS = max(.2,ROUGHNESS-soak*(.1+.08*water));
 	}
 	NORMAL = normalize(NORMAL+vec3(ripple,0.)*(.09-.055*water+.36*gravel));
 
@@ -154,5 +154,5 @@ void fragment() {
 		float dividers=1.-smoothstep(.27,.39,abs(mod(q.x+.39,.78)-.39));
 		shine+=frame*(vec3(.76,.27,.12)*cornice+vec3(.09,.49,.5)*dividers*(glazing+lintel));
 	}
-	EMISSION = (1.-.45*hifi)*shine*(1.-.84*gravel)*wet*(.22+water)*(.34+grit)*(.71+.29*road);
+	EMISSION = (1.-.8*hifi)*shine*(1.-.84*gravel)*wet*(.22+water)*(.34+grit)*(.71+.29*road);
 }

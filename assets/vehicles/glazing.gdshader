@@ -4,6 +4,8 @@ render_mode cull_disabled, specular_schlick_ggx;
 // Opaque, single-pass privacy glass. Low-frequency sky and dock silhouettes
 // make the reflections respond to viewing angle without an additional viewport.
 uniform bool storm = true;
+// 1 on Forward+: real sky and screen-space reflections carry most of the look.
+uniform float hifi = 0.;
 void fragment() {
 	vec3 v = normalize(VIEW);
 	vec3 n = normalize(NORMAL);
@@ -17,8 +19,8 @@ void fragment() {
 	vec3 tint = mix(vec3(.016,.038,.057), horizon, sky*(.67-.32*glow));
 	vec3 glass = mix(tint,horizon,fresnel);
 	ALBEDO = vec3(.012,.024,.042);
-	EMISSION = OUTPUT_IS_SRGB ? glass : pow(glass,vec3(2.2));
-	METALLIC = .55;
-	ROUGHNESS = .18;
+	EMISSION = (1.-.7*hifi)*(OUTPUT_IS_SRGB ? glass : pow(glass,vec3(2.2)));
+	METALLIC = mix(.55,.9,hifi);
+	ROUGHNESS = mix(.18,.03,hifi);
 	SPECULAR = .54;
 }

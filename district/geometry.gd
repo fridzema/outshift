@@ -133,7 +133,8 @@ func rng_pick():
 	return ["416276","23354a","d0925c","99bbc1","304455"][rng.randi()%5]
 
 func lamp(x,z,c):
-	lamps.append([Vector3(x,5,z),Color(c)])
+	# Lights live in world space; the post geometry stays local to the current block.
+	lamps.append([(group.position if group else Vector3.ZERO)+Vector3(x,5,z),Color(c)])
 	box(x,2.8,z,.14,5.6,.14,IRON)
 	box(x,.49,z,.36,.98,.36,"697476")
 	box(x,5.6,z,1.55,.18,.55,IRON)
