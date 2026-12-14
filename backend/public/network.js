@@ -138,8 +138,11 @@ function market() {
     <a class="link" href="#finance">Trade history →</a></div>
     <div class="grid" id="listings">${listings()}</div>
     <div class="bar"><h2>Greyhaven dealer</h2><a href="#inventory" class="link">List your own parts →</a></div>
-    <div class="grid">${Object.entries(catalog).map(([model,[name,price]])=>`<article>${image(model)}
-    <div class="row"><h3>${name}</h3>${action('Buy · '+cash(price),'supply',{model})}</div></article>`).join('')}</div>`
+    <div class="grid">${Object.entries(catalog).map(([model,[name,price]])=>{
+      const d=state.dealer?.find(x=>x.model===model)
+      const left=d?`<small>${d.stock} of ${d.cap} in stock · ${d.perHour}/h restock${d.price>d.base?' · scarcity +'+Math.round((d.price/d.base-1)*100)+'%':''}</small>`:''
+      return `<article>${image(model)}
+    <div class="row"><h3>${name}</h3>${d&&!d.stock?'<span>Sold out</span>':action('Buy · '+cash(d?d.price:price),'supply',{model})}</div>${left}</article>`}).join('')}</div>`
 }
 function jobs() {
   const stock=parts().filter(p=>!p.vehicle&&!p.listed&&p.model==='sport').length

@@ -39,6 +39,17 @@ export async function issue(q,p,model,parent=null,bound=false){
  if(!slot) for(const key of ['factory','stock6','road']) await issue(q,p,key,a.id,bound)
  return a
 }
+// Restock by elapsed server time, then price by scarcity: base price at half stock or more,
+// rising linearly to +50% when empty. Returns the settled price, or fails when sold out.
+export const restock=`UPDATE supply SET stock=least(cap,stock+floor(extract(epoch FROM now()-updated_at)/3600*per_hour)::int),
+ updated_at=CASE WHEN stock>=cap THEN now() ELSE updated_at+make_interval(secs=>floor(extract(epoch FROM now()-updated_at)/3600*per_hour)*3600.0/per_hour) END`
+export const priced='(base+(base*greatest(0,cap/2.0-stock)/cap)::int)'
+export async function draw(q,model){
+ await q(restock+' WHERE model=$1',[model])
+ const [r]=await q(`UPDATE supply SET stock=stock-1,sold=sold+1 WHERE model=$1 AND stock>0 RETURNING ${priced.replaceAll('stock','(stock+1)')} AS price`,[model])
+ check(r,'Sold out at the dealer. New stock arrives over time')
+ return r.price
+}
 export async function act(q,p,b){
  const {key,op,asset,vehicle,price,model,listing}=b
  check(uuid(key)&&fields.has(op)&&Object.keys(b).every(k=>['key','op',...fields.get(op)].includes(k)),'Invalid action',400)
@@ -63,7 +74,8 @@ export async function act(q,p,b){
  }
  if(op==='supply'||op==='craft'){
   check(typeof model==='string'&&Object.hasOwn(prices,model),'Unknown supply',400)
-  let cost=prices[model],bound=false
+  let cost,bound=false
+  if(op==='supply')cost=await draw(q,model)
   if(op==='craft'){
    check(['sport','close6'].includes(model))
    bound=await useMaterials(q,id,model==='sport'?2:3)

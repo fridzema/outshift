@@ -1,4 +1,4 @@
-import {check,uuid,money,issue,useMaterials} from './economy.mjs'
+import {check,uuid,money,issue,useMaterials,draw} from './economy.mjs'
 
 // The caller holds the actor's row lock and owns the receipt transaction.
 export async function worksState(q,id){
@@ -28,7 +28,7 @@ export async function work(q,p,b){
    VALUES($1,'component','close6','gearbox',ARRAY[$2::text],$3) RETURNING id`,[id,'Forged by '+p.name+' • '+job,j.bound])
   await q('UPDATE production_jobs SET output=$2 WHERE id=$1',[job,part.id])
  }else if(op==='project'){
-  const bound=(await money(q,id,null,35000,'Dock salvage • Kestrel'))>0
+  const bound=(await money(q,id,null,await draw(q,'project'),'Dock salvage • Kestrel'))>0
   const [car]=await q(`INSERT INTO assets(owner,kind,model,hp,km,history,bound)
    VALUES($1,'vehicle','kestrel',36,184252,ARRAY[$2::text],$3) RETURNING id`,[id,'Salvaged by '+p.name+' • gearbox absent',bound])
   for(const part of ['factory','road'])await issue(q,p,part,car.id,bound)

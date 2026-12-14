@@ -62,9 +62,20 @@ try{
  await sql('UPDATE players SET materials=materials+2 WHERE id=$1',[main.id])
  s=await act(main,'deliver',{order})
  assert.equal(s.bound-after.bound,3500)
+ // Dealer stock is finite, priced by scarcity and replenished on server time.
+ await sql("UPDATE supply SET stock=0,updated_at=now() WHERE model='alloy'",[])
+ assert.match((await act(main,'supply',{model:'alloy'},409)).error,/Sold out/)
+ await sql("UPDATE supply SET stock=0,updated_at=now()-interval '1 hour' WHERE model='alloy'",[])
+ let cash=(await api('state',main.token)).balance
+ s=await act(main,'supply',{model:'alloy'})
+ assert.equal(cash-s.balance,1200)
+ const alloy=s.dealer.find(d=>d.model==='alloy')
+ assert.deepEqual([alloy.stock,alloy.price],[599,1201])
+ await sql("UPDATE supply SET stock=cap WHERE model='alloy'",[])
+ assert.equal((await api('state',main.token)).dealer.find(d=>d.model==='alloy').price,1000)
  // Conservation: balances equal ledger sums and bound never exceeds balance.
  const bad=await sql(`SELECT p.id FROM players p LEFT JOIN (SELECT player,sum(amount) n FROM entries GROUP BY player) e ON e.player=p.id
   WHERE p.balance<>coalesce(e.n,0) OR p.bound>p.balance`,[])
  assert.deepEqual(bad,[])
- console.log('PROVENANCE PASS starter bound, crafted provenance, earned route, bound market and escrow flow, registration limit, ledger')
+ console.log('PROVENANCE PASS starter bound, crafted provenance, earned route, bound market and escrow flow, registration limit, finite dealer stock, scarcity price, timed restock, ledger')
 }finally{server.kill();await pool.query(`DROP SCHEMA ${schema} CASCADE`);await pool.end()}

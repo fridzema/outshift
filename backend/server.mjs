@@ -7,7 +7,7 @@ import {randomBytes,createHash,scrypt,timingSafeEqual} from 'node:crypto'
 import {promisify} from 'node:util'
 import fs from 'node:fs'
 import pg from 'pg'
-import {prices,check,uuid,money,issue,act} from './economy.mjs'
+import {prices,check,uuid,money,issue,act,priced} from './economy.mjs'
 const app=express(), port=Number(process.env.PORT||4177)
 const db=new pg.Pool(process.env.DATABASE_URL?{connectionString:process.env.DATABASE_URL}:{host:'127.0.0.1',port:55437,user:'postgres',database:'postgres',password:fs.readFileSync('.data/key','utf8')})
 const migration=await db.connect()
@@ -15,7 +15,7 @@ try{
  await migration.query('BEGIN')
  await migration.query('CREATE TABLE IF NOT EXISTS migrations(version int PRIMARY KEY)')
  await migration.query('LOCK TABLE migrations IN EXCLUSIVE MODE')
- for(const [index,file] of ['schema.sql','works.sql','starter.sql',...(process.env.NODE_ENV!=='production'&&process.env.MIGRATION_EXTRA?[process.env.MIGRATION_EXTRA]:[])].entries()){
+ for(const [index,file] of ['schema.sql','works.sql','starter.sql','supply.sql',...(process.env.NODE_ENV!=='production'&&process.env.MIGRATION_EXTRA?[process.env.MIGRATION_EXTRA]:[])].entries()){
   if((await migration.query('INSERT INTO migrations VALUES($1) ON CONFLICT DO NOTHING',[index+1])).rowCount)
    await migration.query(fs.readFileSync(file,'utf8'))
  }
@@ -56,7 +56,8 @@ async function state(q,p,req){
  user.assetValue=totals.reduce((n,a)=>n+prices[a.model]*a.n,0)
  const ledger=await q('SELECT id,amount,memo,time FROM entries WHERE player=$1 ORDER BY time DESC,id DESC LIMIT 100',[p])
  const players=await q("SELECT name,xp,ARRAY(SELECT model FROM assets a JOIN showcases s ON s.vehicle=a.id AND s.player=u.id WHERE a.owner=u.id) cars FROM players u ORDER BY name LIMIT 50")
- return {version:1,next,...user,...await worksState(q,p),...await board(q),assets,listings,ledger,players,notifications:ledger.filter(r=>r.amount>0&&r.memo.startsWith('Market')).map(r=>'Sold • '+r.amount+' cents • '+r.memo)}
+ const dealer=await q(`SELECT model,stock,cap,per_hour AS "perHour",${priced} AS price,base FROM (SELECT model,base,cap,per_hour,least(cap,stock+floor(extract(epoch FROM now()-updated_at)/3600*per_hour)::int) stock FROM supply) s ORDER BY model`)
+ return {version:1,next,dealer,...user,...await worksState(q,p),...await board(q),assets,listings,ledger,players,notifications:ledger.filter(r=>r.amount>0&&r.memo.startsWith('Market')).map(r=>'Sold • '+r.amount+' cents • '+r.memo)}
 }
 app.all('/api/v1/:route',async(req,res)=>{
  res.set('Cache-Control','no-store')
