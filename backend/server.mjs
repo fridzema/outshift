@@ -18,7 +18,7 @@ try{
  await migration.query('BEGIN')
  await migration.query('CREATE TABLE IF NOT EXISTS migrations(version int PRIMARY KEY)')
  await migration.query('LOCK TABLE migrations IN EXCLUSIVE MODE')
- for(const [index,file] of ['schema.sql','works.sql','starter.sql','supply.sql','crews.sql','market.sql','escrow.sql','chains.sql','contracts.sql','provenance.sql','social.sql','business.sql',...(process.env.NODE_ENV!=='production'&&process.env.MIGRATION_EXTRA?[process.env.MIGRATION_EXTRA]:[])].entries()){
+ for(const [index,file] of ['schema.sql','works.sql','starter.sql','supply.sql','crews.sql','market.sql','escrow.sql','chains.sql','contracts.sql','provenance.sql','social.sql','business.sql','room.sql',...(process.env.NODE_ENV!=='production'&&process.env.MIGRATION_EXTRA?[process.env.MIGRATION_EXTRA]:[])].entries()){
   if((await migration.query('INSERT INTO migrations VALUES($1) ON CONFLICT DO NOTHING',[index+1])).rowCount)
    await migration.query(fs.readFileSync(file,'utf8'))
  }
@@ -128,7 +128,7 @@ async function history(q,player,{after}){
 app.all('/api/v1/:route',async(req,res)=>{
  res.set('Cache-Control','no-store')
  const route=req.params.route,b=req.body
- check(req.method==='GET'?['state','receipt','page','market','history','provenance','profile','players'].includes(route):req.method==='POST'&&['login','logout','register','action'].includes(route)&&req.get('X-Outshift')==='1'&&req.is('json')&&b,'Bad request',400)
+ check(req.method==='GET'?['state','receipt','page','market','history','provenance','profile','players'].includes(route):req.method==='POST'&&['login','logout','register','action','ticket'].includes(route)&&req.get('X-Outshift')==='1'&&req.is('json')&&b,'Bad request',400)
  const login=['login','register'].includes(route)
  let hash
  if(login){
@@ -163,6 +163,15 @@ app.all('/api/v1/:route',async(req,res)=>{
    if(req.get('X-Actor'))check(req.get('X-Actor')===player.id,'Account changed',401)
    if(route==='logout')await q('DELETE FROM sessions WHERE digest=$1',[key])
    if(route==='action')await act(q,player,b)
+   if(route==='ticket'){
+    // Admission to a social room: one use, 60 seconds, optionally carrying a verified showcase car.
+    check(b.room==='harbor'&&(b.vehicle===undefined||uuid(b.vehicle))&&Object.keys(b).every(k=>['room','vehicle'].includes(k)),'Bad ticket request',400)
+    if(b.vehicle)check((await q(`SELECT 1 FROM assets WHERE id=$1 AND owner=$2 AND kind='vehicle' AND NOT consumed`,[b.vehicle,player.id])).length,'Choose your own car')
+    await q("DELETE FROM room_tickets WHERE expires<now()-interval '1 hour'")
+    check((await q("SELECT count(*)::int n FROM room_tickets WHERE player=$1 AND expires>now() AND used_at IS NULL",[player.id]))[0].n<3,'Too many open tickets')
+    token=random()
+    await q("INSERT INTO room_tickets VALUES($1,$2,$3,$4,now()+interval '60 seconds')",[digest(token),player.id,b.room,b.vehicle??null])
+   }
   }
   let result
   if(route==='state'&&req.query.vehicle){
@@ -190,7 +199,7 @@ app.all('/api/v1/:route',async(req,res)=>{
   else if(route==='players')result=await discover(q,player.id,req.query)
   else{
    if(route==='state'&&req.get('X-Window')!=='1')res.set('Deprecation','true')
-   result=route==='logout'?{ok:true}:await state(q,player.id,req)
+   result=route==='logout'?{ok:true}:route==='ticket'?{version:1,ticket:token,room:b.room,expires:60}:await state(q,player.id,req)
   }
   await q('COMMIT')
   if(login&&native)result.token=token
