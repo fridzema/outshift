@@ -56,4 +56,5 @@ Collection windows are now used by both shipped clients. Legacy requests still a
 |P1|Native workshop operations through Godot; Vue migration of remaining routes|Open|-|
 |P2|Harbor room: tickets, room process, Godot client, in-world view, two native clients|Done|roomtest.mjs, harbor-room.png|
 |P2|Room moderation (moderator removal), wss/TLS, measured capacity|Open|-|
-|P2|Authoritative time trial|Next|-|
+|P2|Authoritative time-trial experiment|Done|tools/trial.sh (no rewards)|
+|P1|Motor Works station interactions for online commands; Apple device runs; room moderation and wss|Next|-|

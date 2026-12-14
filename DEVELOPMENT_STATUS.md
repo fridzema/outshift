@@ -129,3 +129,8 @@ Harbor room delivered: migration 13 tickets, backend/room.mjs (node:http upgrade
 Not yet: room moderation, wss, capacity measurements, authoritative driving, Apple device runs, Motor Works station interactions for online commands (phone only).
 
 Exact next task: authoritative time-trial experiment. Run the existing car.gd in a headless Godot server process (WebSocket via room-style framing on the Godot side or a Godot WebSocketMultiplayerPeer is not needed: use WebSocketPeer server via TCPServer), feed it sequenced client inputs at 100 Hz, own checkpoint order and completion, reject forged completion messages, and record latency and simulation cost. No rewards.
+
+## Mission VI • seventh increment, 2026-12-14
+Authoritative time-trial experiment delivered (tools/trial.sh, trial_server.gd, trial_client.gd); measurements and limits in MULTIPLAYER_ROADMAP.md. Server-owned completion verified 8/8 gates at 62.5 s in two runs; forged completion and out-of-sequence input refused. Offline ./tools/check.sh passed with 74 scripts. tools/trial.sh is not yet part of CI (about 70 s wall time).
+
+Mission VI status: every achievable primary milestone in the goal is implemented and verified locally except physical Apple device testing (no provisioned device), and workshop stations in the 3D world still route through the phone. Exact next task: walk-up Motor Works stations that issue online commands (fabricate, collect, dismantle) through the same durable network.command path while in Online Career practice, then run DEVICE_CHECKLIST.md on a provisioned iPhone and iPad.
