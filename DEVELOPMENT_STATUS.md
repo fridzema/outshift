@@ -134,3 +134,7 @@ Exact next task: authoritative time-trial experiment. Run the existing car.gd in
 Authoritative time-trial experiment delivered (tools/trial.sh, trial_server.gd, trial_client.gd); measurements and limits in MULTIPLAYER_ROADMAP.md. Server-owned completion verified 8/8 gates at 62.5 s in two runs; forged completion and out-of-sequence input refused. Offline ./tools/check.sh passed with 74 scripts. tools/trial.sh is not yet part of CI (about 70 s wall time).
 
 Mission VI status: every achievable primary milestone in the goal is implemented and verified locally except physical Apple device testing (no provisioned device), and workshop stations in the 3D world still route through the phone. Exact next task: walk-up Motor Works stations that issue online commands (fabricate, collect, dismantle) through the same durable network.command path while in Online Career practice, then run DEVICE_CHECKLIST.md on a provisioned iPhone and iPad.
+
+## Mission VI • eighth increment, 2026-12-14
+In the Harbor room, E at the Inventory station opens the Fleet panel (storage, dismantling) and at the Service station opens Works (press, fabrication); the room is left first, so every command still uses the durable network.command path. Verified by room_view_test.gd inside roomtest.mjs; ./backend/check.sh and ./tools/check.sh passed.
+Limit: the station exits the room instead of acting in place. Exact next task: run DEVICE_CHECKLIST.md on a provisioned iPhone and iPad (needs a connected device).

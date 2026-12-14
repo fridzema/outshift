@@ -57,4 +57,5 @@ Collection windows are now used by both shipped clients. Legacy requests still a
 |P2|Harbor room: tickets, room process, Godot client, in-world view, two native clients|Done|roomtest.mjs, harbor-room.png|
 |P2|Room moderation (moderator removal), wss/TLS, measured capacity|Open|-|
 |P2|Authoritative time-trial experiment|Done|tools/trial.sh (no rewards)|
-|P1|Motor Works station interactions for online commands; Apple device runs; room moderation and wss|Next|-|
+|P1|Walk-up Inventory/Service stations in the Harbor room|Done|roomtest.mjs station check|
+|P1|Apple device runs; room moderation and wss; in-place station actions without leaving the room|Next|-|
