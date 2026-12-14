@@ -8,7 +8,7 @@ Use Node 24, npm, Godot 4.7.2 and a dedicated development database. The commands
 cd backend
 npm ci --ignore-scripts
 npm run build
-node node_modules/@embedded-postgres/linux-x64/scripts/hydrate-symlinks.js
+(cd node_modules/@embedded-postgres/$(node -p 'process.platform+"-"+process.arch') && node scripts/hydrate-symlinks.js)
 node db.mjs
 ```
 
@@ -35,3 +35,6 @@ The Mission IV lock description above is historical. Node 24 remains the only AP
 Migration versions 1 and 2 run transactionally under a migration table lock. Version 1 is the original idempotent schema. Version 2 adds receipt metadata, per-player revision, one active press and commission per owner, crew membership and opt-in car displays. Do not edit applied migrations. Add another numbered file to the startup list. Rehearse upgrades on a private copy before any live cutover.
 
 Runtime transactions use PostgreSQL repeatable read. Commands lock affected players in UUID order, including the seller or delivery recipient. Conflicting snapshots and deadlocks retry up to four times. Receipt, debit, asset state and settlement commit together. Ordinary reads no longer acquire the global gate. Board score aggregates the current members' completed presses and deliveries.
+
+## macOS
+The backend suite passes on Apple silicon with the darwin-arm64 embedded cluster. Run hydration from inside the platform package directory, as above. Chrome at /Applications is the default browser on macOS; CHROMIUM overrides it. GNU timeout comes from Homebrew coreutils.

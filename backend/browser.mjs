@@ -8,7 +8,7 @@ const b={name:process.env.NETWORK_NAME,password:process.env.NETWORK_PASSWORD}
 assert(b.name && b.password,'Supply fresh NETWORK_NAME and NETWORK_PASSWORD in an isolated test environment')
 const output="../artifacts/mission5"
 await mkdir(output,{recursive:true})
-const browser=await chromium.launch({executablePath:process.env.CHROMIUM || '/usr/bin/chromium'})
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM || (process.platform==='darwin'?'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome':'/usr/bin/chromium')})
 try{
   const page=await browser.newPage({viewport:{width:1366,height:900}})
   page.setDefaultTimeout(7500)

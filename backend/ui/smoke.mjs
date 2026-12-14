@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 const output='../artifacts/mission5'
 await mkdir(output,{recursive:true})
 const driver='West'+crypto.randomUUID().slice(0,8)
-const browser=await chromium.launch({executablePath:process.env.CHROMIUM || '/usr/bin/chromium'})
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM || (process.platform==='darwin'?'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome':'/usr/bin/chromium')})
 try{
  const page=await browser.newPage()
  page.setDefaultTimeout(5000)
