@@ -98,3 +98,9 @@ The Linux graphical Network check used Mesa llvmpipe Compatibility and a fixed 1
 ## Mission V
 
 In backend run node bench.mjs with a dedicated DATABASE_URL. Ten simultaneous drivers bought one alloy each for ten rounds. Baseline 189 commands/s, p50 29.86 ms and p95 69.94 ms. Initial row-lock build 351/s, p50 22.78 ms and p95 36.10 ms. Mean response sizes 2457 and 2516 bytes. Single local runs before final UI and projection edits. See artifacts/mission5/before.txt and after.txt. No production capacity inference or sustained Apple profiling.
+
+## Mission VI • Metal Forward+ default on macOS (2026-12-14)
+Apple M5 Pro, macOS, Godot 4.7.2, 1600×900, Dummy audio, full Harbor Run via route_test.gd:
+* Metal 4.0 Forward+: 60.00 FPS, p95 17.70 ms, p99 18.17 ms, max 23.27 ms, 0 frames over 33.33 ms, physics monitor 3.78 ms.
+* OpenGL 4.1 Compatibility: 59.80 FPS, p95 17.72 ms, p99 18.19 ms, max 106.63 ms, 11 frames over 33.33 ms, physics monitor 1.04 ms.
+The earlier pauses were measured on Forward Mobile, not Forward+. macOS now defaults to Forward+ (project.godot feature overrides) with SSR, SSAO, SSIL, ACES tonemapping, MSAA 4x plus SMAA and an 8192 shadow atlas; pavement.gdshader darkens and glosses wet asphalt when hifi=1. Other platforms keep their renderers. look_test.gd captures fixed views; references in artifacts/mission6/look-*.jpg. Thermals over long sessions and older Macs are untested.

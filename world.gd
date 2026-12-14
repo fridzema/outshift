@@ -138,6 +138,7 @@ func district():
 
 func settings():
 	street.set_shader_parameter("wet",1. if night else 0.)
+	street.set_shader_parameter("hifi",1. if RenderingServer.get_current_rendering_method()=="forward_plus" else 0.)
 	neon.emission_energy_multiplier=2.1 if night else .2
 	for i in trees.size(): trees[i].visible=quality or i%2==0
 	for l in pool:l.visible=false

@@ -6,6 +6,8 @@ uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 uniform vec3 lights[6];
 uniform vec3 tints[6];
 uniform int count = 0;
+// 1 on Forward+: real screen-space reflections replace part of the faked glints.
+uniform float hifi = 0.;
 
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
@@ -112,6 +114,12 @@ void fragment() {
 		float ring=1.-smoothstep(.008,.066,abs(length(radial)-age*.37));
 		ripple+=radial*ring*(1.-age)*water*close_view*3.1;
 	}
+	if (!indoor) {
+		// Wet asphalt is darker and close to a mirror; SSR supplies the neon.
+		float soak = wet*hifi*(1.-gravel);
+		ALBEDO *= 1.-.42*soak;
+		ROUGHNESS = max(.05,ROUGHNESS-soak*(.14+.1*water));
+	}
 	NORMAL = normalize(NORMAL+vec3(ripple,0.)*(.09-.055*water+.36*gravel));
 
 	// Mirror each local light below the ground plane. Stretch the glint
@@ -146,5 +154,5 @@ void fragment() {
 		float dividers=1.-smoothstep(.27,.39,abs(mod(q.x+.39,.78)-.39));
 		shine+=frame*(vec3(.76,.27,.12)*cornice+vec3(.09,.49,.5)*dividers*(glazing+lintel));
 	}
-	EMISSION = shine*(1.-.84*gravel)*wet*(.22+water)*(.34+grit)*(.71+.29*road);
+	EMISSION = (1.-.45*hifi)*shine*(1.-.84*gravel)*wet*(.22+water)*(.34+grit)*(.71+.29*road);
 }

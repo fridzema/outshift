@@ -50,6 +50,7 @@ func _ready():
 	env.glow_intensity=.65
 	env.adjustment_enabled=true
 	env.adjustment_contrast=1.09
+	cinematic()
 	rain.mesh=BoxMesh.new()
 	rain.mesh.size=Vector3(.009,.34,.009)
 	rain.mesh.material=StandardMaterial3D.new()
@@ -312,11 +313,55 @@ func reset_game(mode="sandbox"):
 	ui.menu("")
 	say("Vela keys   /   Collect the Board, then race for $250" if mode=="career" else "Sandbox   /   All three cars unlocked")
 
+# Forward+ (Metal/Vulkan) gets screen-space reflections on the wet streets, contact shadows, bounced light and
+# volumetric rain haze. Compatibility keeps the original lighter path.
+var hifi:=RenderingServer.get_current_rendering_method()=="forward_plus"
+func cinematic():
+	if not hifi:return
+	env.tonemap_mode=Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure=1.3
+	env.tonemap_white=6.
+	env.ssr_enabled=true
+	env.ssr_max_steps=72
+	env.ssr_fade_in=.12
+	env.ssr_fade_out=2.2
+	env.ssr_depth_tolerance=.35
+	env.ssao_enabled=true
+	env.ssao_radius=1.4
+	env.ssao_intensity=2.2
+	env.ssao_power=1.6
+	env.ssil_enabled=true
+	env.ssil_radius=4.
+	env.ssil_intensity=.9
+	env.glow_intensity=.55
+	env.glow_bloom=.06
+	env.glow_hdr_threshold=1.25
+	env.glow_hdr_scale=1.6
+	env.glow_blend_mode=Environment.GLOW_BLEND_MODE_SCREEN
+	env.adjustment_saturation=1.18
+	env.adjustment_contrast=1.14
+	var vp=get_viewport()
+	vp.msaa_3d=Viewport.MSAA_4X
+	vp.screen_space_aa=Viewport.SCREEN_SPACE_AA_SMAA
+	sun.shadow_blur=1.4
+	sun.light_angular_distance=.6
+	RenderingServer.directional_shadow_atlas_set_size(8192,true)
+
 func settings():
 	var night=state.night
 	env.background_color=Color("213553" if night else "bed5de")
 	env.fog_light_color=env.background_color
 	env.fog_density=.009 if night else .002
+	if hifi:
+		env.volumetric_fog_enabled=false
+		env.volumetric_fog_density=.0045 if night else .0012
+		env.volumetric_fog_albedo=Color("8fb4e8") if night else Color("e8eef2")
+		env.volumetric_fog_length=90.
+		env.volumetric_fog_ambient_inject=0.
+		env.volumetric_fog_anisotropy=.6
+		env.fog_density=.005 if night else .001
+		env.ambient_light_energy*=1.35
+		sun.light_energy*=1.5
 	env.ambient_light_color=Color("91b9ed" if night else "c3daff")
 	env.ambient_light_energy=.36 if night else .54
 	sun.light_color=Color("94beff" if night else "ffe0aa")
