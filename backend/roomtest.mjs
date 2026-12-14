@@ -83,5 +83,13 @@ try{
  const runs=await Promise.all([godot('a',0),godot('b',1)])
  for(const r of runs){assert.equal(r.code,0,r.out);assert.match(r.out,/ROOM NATIVE PASS/);assert.doesNotMatch(r.out,/SCRIPT ERROR|ERROR:/)}
  for(const r of runs)console.log(r.out.match(/ROOM NATIVE PASS.*/)[0])
- console.log('ROOM PASS ticket ownership, presence, verified showcase, bounds, speed, emote, replay, forged and expired tickets, disconnect, reconnect, block, capacity 4, flood cut-off, persistent state unchanged, two native Godot clients')
+ // The full game client renders the room and meets a second native process. Graphical when CAPTURE_DIR is set.
+ const vw=[uid(),uid()],vn=['Ivy'+t,'Jon'+t]
+ for(let i=0;i<2;i++)await api('register','',{name:vn[i],password:vw[i],native:true})
+ const flags=process.env.CAPTURE_DIR?['--audio-driver','Dummy','--resolution','1280x720']:['--headless']
+ const proc=(script,role,i)=>new Promise(r=>{const g=spawn('./run.sh',[...flags,'--script',script],{cwd:'..',env:{...process.env,NETWORK_URL:'http://127.0.0.1:4198',ROOM_URL:'ws://127.0.0.1:4199/room',ROOM_ROLE:role,ROOM_NAME:vn[i],ROOM_PASSWORD:vw[i],ROOM_OTHER:vn[1-i]},stdio:['ignore','pipe','pipe']});let out='';g.stdout.on('data',d=>out+=d);g.stderr.on('data',d=>out+=d);g.on('exit',code=>r({code,out}))})
+ const views=await Promise.all([proc('room_view_test.gd','a',0),new Promise(r=>setTimeout(r,1500)).then(()=>proc('room_test.gd','b',1))])
+ for(const r of views){assert.equal(r.code,0,r.out);assert.doesNotMatch(r.out,/SCRIPT ERROR/)}
+ console.log(views[0].out.match(/ROOM VIEW PASS.*/)[0])
+ console.log('ROOM PASS ticket ownership, presence, verified showcase, bounds, speed, emote, replay, forged and expired tickets, disconnect, reconnect, block, capacity 4, flood cut-off, persistent state unchanged, two native Godot clients, rendered game client')
 }finally{api_.kill();room.kill();await pool.query(`DROP SCHEMA ${schema} CASCADE`);await pool.end()}

@@ -13,6 +13,8 @@ var selected=""
 var signature=""
 var refresh_at=0
 var tab="Fleet"
+var room_url="ws://127.0.0.1:4178/room"
+var room_view=null
 var http=HTTPRequest.new()
 
 func _ready():
@@ -53,7 +55,9 @@ func request(route:String,body=null):
 	if busy:return
 	var headers=PackedStringArray(["X-Window: 1","Content-Type: application/json","X-Outshift: 1"])
 	if token:headers.append("Authorization: Bearer "+token)
-	if practice and route=="state":route+="?vehicle="+selected
+	if practice and route=="state":
+		if not selected:return
+		route+="?vehicle="+selected
 	route_sent=route
 	var err=http.request(endpoint+"/api/v1/"+route,headers,HTTPClient.METHOD_GET if body==null else HTTPClient.METHOD_POST,"" if body==null else JSON.stringify(body))
 	busy=err==OK
@@ -95,6 +99,9 @@ func receive(result,status,_headers,bytes):
 		if not same:
 			message="Ownership or setup changed. Refresh your fleet."
 			stop()
+		return
+	elif route_sent=="ticket" and data.get("ticket") is String:
+		open_room(data.ticket)
 		return
 	elif route_sent.begins_with("receipt?") and pending and data.get("key")==pending.key:
 		if data.get("status")=="committed":
@@ -241,7 +248,32 @@ func drive(id):
 	g.say("Practice   /   No rewards or wear saved")
 	request("state")
 
+# Harbor room: the API issues a single-use ticket, then the room process owns presence. Local only, nothing saves.
+func enter_room(showcase:=""):
+	if busy or practice or pending or not token:return
+	var body={"room":"harbor"}
+	if showcase:body.vehicle=showcase
+	request("ticket",body)
+
+func open_room(ticket:String):
+	var g=get_parent()
+	practice=true
+	selected=""
+	g.reset_game()
+	g.state.mode="practice"
+	g.seat(-1)
+	g.pilot.position=Vector3(0,.2,4)
+	g.pilot.reset_physics_interpolation()
+	room_view=preload("res://src/room_view.gd").new()
+	g.add_child(room_view)
+	room_view.start(g,room_url,ticket)
+	g.camera(1.,true)
+	g.say("Harbor room   /   Presence only, nothing is saved")
+
 func stop():
+	if room_view:
+		room_view.stop()
+		room_view=null
 	get_parent().reset_game()
 	practice=false
 	redraw()
@@ -291,6 +323,9 @@ func draw_phone(ui):
 	match tab:
 		"Fleet":
 			ui.note("Practice only   /   No online rewards, wear or local saves.")
+			if not pending:
+				ui.line()
+				ui.choice("Harbor room   →",enter_room.bind(""),200)
 			for a in snapshot.assets:
 				if a.kind!="vehicle":continue
 				ui.note("%s   •   %s   /   %d km   /   %d%%"%[a.model.capitalize(),a.id.left(8),a.km,a.hp],20)
@@ -304,6 +339,7 @@ func draw_phone(ui):
 					ui.line()
 					ui.choice("Drive practice   →",drive.bind(a.id),240)
 					ui.choice("Preview model",inspect_model.bind(a.model),180)
+					ui.choice("Show in Harbor room",enter_room.bind(a.id),230)
 			ui.section("STORAGE    /    %d ALLOY"%snapshot.materials)
 			for a in snapshot.assets:
 				if a.kind=="component" and not a.vehicle:
