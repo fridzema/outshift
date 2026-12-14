@@ -2,6 +2,7 @@ import {community} from './community.mjs'
 import {work} from './works.mjs'
 import {chain,gain} from './chains.mjs'
 import {social,blocked} from './social.mjs'
+import {business} from './business.mjs'
 import contract from './contract.json' with {type:'json'}
 const fields=new Map(Object.entries(contract.actions))
 export const prices={alloy:1000,vela:50000,kestrel:80000,atlas:70000,factory:12000,rs:22000,stock6:8000,close6:15000,tour6:11000,road:4000,sport:8000,slide:7000}
@@ -13,7 +14,7 @@ export const uuid=s=>typeof s==='string' && /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0
 // Earned cents are spent first; starter-grant cents cover only the remainder and stay bound wherever they go: a payee receives them as bound cents,
 // and anything bought with them is bound. Bound value is usable but never becomes transferable wealth.
 // Returns the bound cents used so callers can bind outputs or escrow.
-export async function money(q,from,to,n,memo,bound=null,escrow=null){
+export async function money(q,from,to,n,memo,bound=null,escrow=null,service=null){
  let used=bound??0
  if(from){
   const [r]=await q(`UPDATE players SET balance=balance-$2,bound=bound-greatest(0,$2-(balance-bound))
@@ -22,7 +23,7 @@ export async function money(q,from,to,n,memo,bound=null,escrow=null){
   used=Number(r.used)
  }
  if(to) await q('UPDATE players SET balance=balance+$2,bound=bound+$3 WHERE id=$1',[to,n,Math.min(used,n)])
- await q('INSERT INTO transfers(payer,payee,amount,memo,escrow) VALUES($1,$2,$3,$4,$5)',[from,to,n,memo,escrow])
+ await q('INSERT INTO transfers(payer,payee,amount,memo,escrow,service) VALUES($1,$2,$3,$4,$5,$6)',[from,to,n,memo,escrow,service])
  return used
 }
 // Consume materials, bound units first. Returns true when any bound unit was used.
@@ -61,11 +62,13 @@ export async function act(q,p,b){
  const affected=[id]
  if(op==='buy'&&uuid(listing))affected.push(...(await q('SELECT seller FROM listings WHERE id=$1',[listing])).map(x=>x.seller))
  if(op==='deliver'&&uuid(b.order))affected.push(...(await q('SELECT owner FROM alloy_orders WHERE id=$1',[b.order])).map(x=>x.owner))
+ if(['perform','cancelService'].includes(op)&&uuid(b.order))affected.push(...(await q('SELECT o.customer,s.owner FROM service_orders o JOIN businesses s ON s.id=o.business WHERE o.id=$1',[b.order])).flatMap(r=>[r.customer,r.owner]))
  await q('SELECT id FROM players WHERE id=ANY($1) ORDER BY id FOR UPDATE',[affected])
  await q('UPDATE players SET revision=revision+1 WHERE id=ANY($1)',[affected])
  await q('INSERT INTO receipts SELECT id,$2,$3,revision,now() FROM players WHERE id=$1',[id,key,b])
  await q("SELECT set_config('outshift.op',$1,true),set_config('outshift.actor',$2,true)",[op,id])
  if(['found','join','leave','showcase','hide','invite','decline','policy','promote','demote','kick','transfer'].includes(op))return community(q,p,b)
+ if(['openBusiness','expand','hire','fire','requestService','cancelService','perform'].includes(op))return business(q,p,b)
  if(['profile','befriend','respond','unfriend','block','unblock','report'].includes(op))return social(q,p,b)
  if(['buyResource','dismantle','fabricate'].includes(op))return chain(q,p,b)
  if(['manufacture','collect','project','restore','commission','accept','deliver','cancelOrder'].includes(op))return work(q,p,b)
@@ -102,6 +105,7 @@ export async function act(q,p,b){
   else{
    const a=await owned(asset)
    check(!a.vehicle,'Remove installed part first')
+   check(!(await q("SELECT 1 FROM service_orders WHERE vehicle=$1 AND status='open'",[asset])).length,'Car is booked into a workshop')
    check(!(await q('SELECT id FROM assets WHERE (id=$1 OR vehicle=$1) AND bound AND NOT consumed',[asset])).length,'Starter-grant items cannot be sold to other drivers')
   }
   await q('INSERT INTO listings(seller,asset,price) VALUES($1,$2,$3)',[id,asset==='alloy'?null:asset,price])

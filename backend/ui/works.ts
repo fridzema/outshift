@@ -12,6 +12,9 @@ interface Snapshot {
   skills:Partial<Record<'mechanics'|'manufacturing'|'trading'|'restoration'|'logistics',number>>
   recipes:Record<string,{steel?:number;rubber?:number;electronics?:number;alloy?:number;fee:number;skill:[string,number]|null}>
   dealer?:{model:string;stock:number;price:number}[]
+  workshop:{id:string;name:string;bays:number;reputation:number;owner:boolean;ownerName:string;staff:string[];queue:{id:string;fee:number;customer:string;model:string;hp:number}[]}|null
+  workshops:{id:string;name:string;bays:number;reputation:number;owner:string;booked:number}[]
+  bookings:{id:string;fee:number;status:string;workshop:string;model:string;detail:{from?:number;to?:number}}[]
   shows:{id:string;name:string;model:string;km:number;hp:number}[]
 }
 const id=(s:string)=>s.slice(0,8).toUpperCase()
@@ -26,6 +29,7 @@ export function mountWorkshop(target:Element,s:Snapshot) {
   const member=s.crew
   const invitee=ref('')
   const want=ref('steel'),qty=ref(3),pay=ref(60)
+  const shopName=ref(''),hireName=ref(''),bookCar=ref(''),bookFee=ref(40)
   const parts=['close6','tour6','rs','sport','slide','road','factory','stock6']
   const roleName={owner:'Owner',officer:'Officer',member:'Member'}
   const running=s.jobs.filter(j=>j.status!=='collected')
@@ -88,6 +92,28 @@ export function mountWorkshop(target:Element,s:Snapshot) {
         h('article',[caption('Skills'),...(['mechanics','manufacturing','trading','restoration','logistics'] as const).map(k=>h('div',{class:'row'},[h('span',k[0].toUpperCase()+k.slice(1)),h('strong',String(s.skills[k]??0))]))]),
         h('article',[caption('Spare parts'),...s.assets.filter(a=>a.kind==='component'&&!a.vehicle&&!a.listed).slice(0,8).map(a=>h('div',{class:'row'},[h('span',a.model+' · '+a.hp+'%'),action('Dismantle','dismantle',{asset:a.id})])),
           s.assets.some(a=>a.kind==='component'&&!a.vehicle&&!a.listed)?null:h('p','Remove a part in Garage to strip it here.')])
+      ]),
+      bar('Workshops'),h('p','Book a car into a player workshop, or run your own. A service lifts condition by up to 20 points, never past 92%.'),
+      h('section',{class:'grid'},[
+        s.workshop?h('article',[caption((s.workshop.owner?'Owner':'Mechanic at '+s.workshop.ownerName+"'s")+' / reputation '+s.workshop.reputation),h('h2',s.workshop.name),
+          h('p',s.workshop.queue.length+' of '+s.workshop.bays+' bays booked · uses 1 steel + 1 rubber + $5 per job · staff earn 30%'),
+          ...s.workshop.queue.map(o=>h('div',{class:'row'},[h('span',o.customer+' · '+o.model+' '+o.hp+'% · $'+(o.fee/100).toFixed(0)),
+            h('div',{class:'actions'},[action('Perform service','perform',{order:o.id},true),s.workshop!.owner?action('Decline','cancelService',{order:o.id}):null])])),
+          s.workshop.owner?h('div',{class:'actions'},[
+            s.workshop.bays<4?action('Add bay · $'+(200*(s.workshop.bays-1)),'expand'):null,
+            h('input',{placeholder:'Friend to hire','aria-label':'Hire mechanic',maxlength:24,value:hireName.value,onInput:(e:Event)=>hireName.value=(e.target as HTMLInputElement).value}),
+            action('Hire','hire',{name:hireName.value.trim()})]):null,
+          s.workshop.owner&&s.workshop.staff.length?h('div',s.workshop.staff.map(n=>h('div',{class:'row'},[h('span',n),action('Let go','fire',{name:n})]))):null])
+        :h('article',[caption('Open a workshop / Mechanics 2 + $250'),h('h2','Your own garage'),
+          h('input',{placeholder:'Workshop name','aria-label':'Workshop name',maxlength:23,value:shopName.value,onInput:(e:Event)=>shopName.value=(e.target as HTMLInputElement).value}),
+          action('Open workshop','openBusiness',{name:shopName.value.trim()})]),
+        ...s.workshops.filter(w=>w.id!==s.workshop?.id).map(w=>h('article',[caption(w.owner+' / reputation '+w.reputation+' / '+w.booked+' of '+w.bays+' bays'),h('h2',w.name),
+          cars.filter(c=>c.hp<92).length&&w.booked<w.bays?h('div',{class:'actions'},[
+            h('select',{'aria-label':'Car to service',onChange:(e:Event)=>bookCar.value=(e.target as HTMLSelectElement).value},cars.filter(c=>c.hp<92).map(c=>h('option',{value:c.id},c.model+' '+c.hp+'%'))),
+            h('input',{type:'number','aria-label':'Service fee in dollars',min:10,max:10000,value:bookFee.value,onInput:(e:Event)=>bookFee.value=(e.target as HTMLInputElement).valueAsNumber}),
+            action('Book · $'+bookFee.value,'requestService',{business:w.id,vehicle:bookCar.value||cars.filter(c=>c.hp<92)[0].id,fee:Math.round(bookFee.value*100)},true)]):h('p','No car below 92% or no free bay.')])),
+        ...s.bookings.map(b=>h('article',[caption('Booking / '+b.status),h('h2',b.workshop),h('p',b.model+' · $'+(b.fee/100).toFixed(0)+(b.detail.to?' · '+b.detail.from+'% → '+b.detail.to+'%':'')),
+          b.status==='open'?action('Cancel booking','cancelService',{order:b.id}):null]))
       ]),
       bar('Crews'),h('p','Pressed batches and fulfilled deliveries earn permanent points for the crew you belong to at the time.'),
       h('section',{class:'grid'},[

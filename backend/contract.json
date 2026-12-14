@@ -136,6 +136,27 @@
     "report": [
       "name",
       "reason"
+    ],
+    "openBusiness": [
+      "name"
+    ],
+    "expand": [],
+    "hire": [
+      "name"
+    ],
+    "fire": [
+      "name"
+    ],
+    "requestService": [
+      "business",
+      "vehicle",
+      "fee"
+    ],
+    "cancelService": [
+      "order"
+    ],
+    "perform": [
+      "order"
     ]
   }
 }
