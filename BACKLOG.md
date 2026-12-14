@@ -33,3 +33,19 @@ P0 retain offline and connected suites, baseline ten writers. Replace gate only 
 Verified the disjoint-write, restart, delivery, reservation and client recovery paths locally. Next add versioned configuration snapshots and stable pagination for the initial market and fleet. Require refresh while listings are inserted and removed, with no missing unchanged rows.
 
 Collection windows are now used by both shipped clients. Legacy requests still allow full snapshots. Next test live changes between pages and bound history arrays.
+
+## Mission VI (branch mission-vi)
+|Priority|Delivery|State|Evidence|
+|---|---|---|---|
+|P0|macOS backend and browser checks|Done|backend/check.sh exit 0 on Apple silicon|
+|P0|Starter grant provenance, registration limit|Done|provenance.mjs|
+|P0|Populated v2 upgrade and failed-migration rollback|Done|migrate.mjs (v2→v5)|
+|P1|Finite dealer stock, timed restock, scarcity price|Done|provenance.mjs|
+|P1|Crew roles, invites, succession, permanent contributions|Done|crew.mjs, living.mjs|
+|P0|Server-side market search and filters, keyset history cursors (time+id), bounded legacy snapshot|Next|-|
+|P0|Multi-tab browser command records, native generalized receipts|Open|-|
+|P0|Explicit escrow liability table separate from treasury|Open|-|
+|P1|Production chains (steel, rubber, electronics), generalized contracts, skills, provenance events, valuation|Open|-|
+|P1|Profiles, friends, blocking, reporting, privacy; first business|Open|-|
+|P1|Native workshop operations through Godot; Vue migration of remaining routes|Open|-|
+|P2|Social garage room (built-in WebSockets), authoritative time trial|Open|needs P1 social permissions|

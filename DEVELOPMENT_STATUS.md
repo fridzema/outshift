@@ -91,3 +91,12 @@ Started at e60e28c. Added fault injection, a Node 24 and PostgreSQL Network serv
 Started at 976e45a. Local manufacturing, restoration, escrow, crew scores and online practice tested. See TEST_REPORT.md and artifacts/mission5. Setup in ONLINE_ARCHITECTURE.md. Use ./tools/check.sh and ./backend/check.sh. Next replace unbounded startup projections with bounded revisions, test populated migrations and address starter-account farming. Laravel, device validation and real-time social rooms pending. No push.
 
 Windowing follow-up: browser and Godot now request 24 roots and offers per page. The isolated 62-car fixture reduced initial serialized JSON length from 42101 to 16478 characters (one run, not wire bytes). Next automate both clients paging under concurrent inventory changes and verify migration from a populated database.
+
+## Mission VI • first increment, 2026-12-14
+Started at 46e9669 on an Apple M5 Pro Mac (macOS, Godot 4.7.2 Metal available, Xcode 27.2, Node 26, darwin-arm64 embedded PostgreSQL 18). Baseline: ./tools/check.sh exit 0 (68 scripts, 26 tests, pack). backend/check.sh needed only Chrome path defaults and in-package hydration to pass on macOS.
+
+Delivered on branch mission-vi, each with a passing full ./backend/check.sh: starter provenance and registration limits (migration 3), populated Mission V upgrade with rollback of a failing migration, finite dealer stock with restock and scarcity pricing (migration 4), crew roles, invitations, succession and event-based contributions with Vue roster controls (migration 5). Changed semantics: crew score now counts only contributions made while a member (living.mjs updated to assert this). No GDScript changed, so the offline suite was not rerun after the baseline.
+
+Limitations: farming is narrowed, not prevented. Native client does not yet show dealer stock or crew roles. The 390 px workshop capture shows the hero repeated down the page in the full-page screenshot; not yet checked against the previous reference. No device, room or authoritative driving work yet.
+
+Exact next task: server-side marketplace search (GET page?kind=market with model/kind/seller/price filters, keyset on (price,id)) and time+id cursors for ledger, then remove the client-side filter on loaded listings in public/network.js.
