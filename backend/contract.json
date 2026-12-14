@@ -111,6 +111,31 @@
     ],
     "fabricate": [
       "model"
+    ],
+    "profile": [
+      "bio",
+      "avatar",
+      "discoverable"
+    ],
+    "befriend": [
+      "name"
+    ],
+    "respond": [
+      "name",
+      "accept"
+    ],
+    "unfriend": [
+      "name"
+    ],
+    "block": [
+      "name"
+    ],
+    "unblock": [
+      "name"
+    ],
+    "report": [
+      "name",
+      "reason"
     ]
   }
 }

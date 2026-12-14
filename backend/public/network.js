@@ -1,4 +1,4 @@
-import {mountWorkshop} from './works.js'
+import {mountWorkshop,mountCommunity} from './works.js'
 let unmount
 const slot=()=> 'network.pending.'+state.id
 function remember(data) {
@@ -180,11 +180,6 @@ function ledgerForJobs() {
 function finance() {
   return title('Account statement','Finances')+metrics()+'<section><article><h2>Latest 100 transfers</h2>'+ledger()+'</article></section>'
 }
-function community() {
-  return title('Public collections','Drivers')+`<div class="grid">${state.players.map(p=>`<article>${image(p.cars[0])}
-    <small>Reputation / ${p.xp} XP</small><h2>${esc(p.name)}</h2>
-    <p>${p.cars.map(label).join(' · ') || 'No vehicles on display'}</p></article>`).join('')}</div>`
-}
 
 function draw() {
   unmount?.()
@@ -196,7 +191,7 @@ function draw() {
   account.innerHTML=`<strong>${esc(state.name)} · ${cash(state.balance)}</strong>
     <button data-refresh>Refresh</button><button data-logout>Log out</button>`
   main.innerHTML=pending?'<h2>Transfer status unknown</h2><p>Retry the same request safely, or refresh to review your account.</p><button data-retry>Retry</button>':
-    ({home,garage,inventory,market,jobs,finance,community,works:()=>'<div id="works"></div>'})[key]()
+    ({home,garage,inventory,market,jobs,finance,community:()=>'<div id="community"></div>',works:()=>'<div id="works"></div>'})[key]()
   if(!pending)for(const kind of ['assets','listings']){
     if(!state.next?.[kind])continue
     const button=document.createElement('button')
@@ -205,6 +200,7 @@ function draw() {
     main.append(button)
   }
   if(!pending && key==='works') unmount=mountWorkshop(document.querySelector('#works'),state)
+  if(!pending && key==='community') unmount=mountCommunity(document.querySelector('#community'),state)
 }
 let busy=false
 async function request(path,data) {

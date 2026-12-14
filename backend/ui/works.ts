@@ -117,3 +117,4 @@ export function mountWorkshop(target:Element,s:Snapshot) {
   app.mount(target)
   return ()=>app.unmount()
 }
+export {mountCommunity} from './community'

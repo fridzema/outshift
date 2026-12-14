@@ -45,6 +45,7 @@ export async function community(q,p,b){
  }else if(op==='invite'){
   check(me&&rank[me.role]>=2,'Officers and owners invite')
   const t=await target(q,b.name)
+  check(!(await q('SELECT 1 FROM blocks WHERE (blocker=$1 AND blocked=$2) OR (blocker=$2 AND blocked=$1)',[id,t])).length,'Unavailable')
   check(!(await q('SELECT FROM membership WHERE player=$1 AND crew=$2',[t,me.crew])).length,'Already a member')
   await q('INSERT INTO invites(crew,player,by) VALUES($1,$2,$3) ON CONFLICT DO NOTHING',[me.crew,t,id])
   await log(q,me.crew,id,'invited',t)

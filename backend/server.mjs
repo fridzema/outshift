@@ -1,5 +1,6 @@
 import {worksState} from './works.mjs'
 import {chainState} from './chains.mjs'
+import {socialState,profile,discover} from './social.mjs'
 import {board} from './community.mjs'
 import express from 'express'
 import {rateLimit} from 'express-rate-limit'
@@ -16,7 +17,7 @@ try{
  await migration.query('BEGIN')
  await migration.query('CREATE TABLE IF NOT EXISTS migrations(version int PRIMARY KEY)')
  await migration.query('LOCK TABLE migrations IN EXCLUSIVE MODE')
- for(const [index,file] of ['schema.sql','works.sql','starter.sql','supply.sql','crews.sql','market.sql','escrow.sql','chains.sql','contracts.sql','provenance.sql',...(process.env.NODE_ENV!=='production'&&process.env.MIGRATION_EXTRA?[process.env.MIGRATION_EXTRA]:[])].entries()){
+ for(const [index,file] of ['schema.sql','works.sql','starter.sql','supply.sql','crews.sql','market.sql','escrow.sql','chains.sql','contracts.sql','provenance.sql','social.sql',...(process.env.NODE_ENV!=='production'&&process.env.MIGRATION_EXTRA?[process.env.MIGRATION_EXTRA]:[])].entries()){
   if((await migration.query('INSERT INTO migrations VALUES($1) ON CONFLICT DO NOTHING',[index+1])).rowCount)
    await migration.query(fs.readFileSync(file,'utf8'))
  }
@@ -58,9 +59,9 @@ async function state(q,p,req){
  user.fleetSize=totals.reduce((n,a)=>n+(['vela','atlas','kestrel'].includes(a.model)?a.n:0),0)
  user.assetValue=Number((await q('SELECT coalesce(sum(estimate(model,hp,km)),0) v FROM assets WHERE owner=$1 AND NOT consumed',[p]))[0].v)
  const ledger=await q('SELECT id,amount,memo,time FROM entries WHERE player=$1 ORDER BY time DESC,id DESC LIMIT 100',[p])
- const players=await q("SELECT name,xp,ARRAY(SELECT model FROM assets a JOIN showcases s ON s.vehicle=a.id AND s.player=u.id WHERE a.owner=u.id) cars FROM players u ORDER BY name LIMIT 50")
+ const players=await q("SELECT name,xp,ARRAY(SELECT model FROM assets a JOIN showcases s ON s.vehicle=a.id AND s.player=u.id WHERE a.owner=u.id) cars FROM players u WHERE u.discoverable AND NOT EXISTS(SELECT FROM blocks WHERE (blocker=u.id AND blocked=$1) OR (blocker=$1 AND blocked=u.id)) ORDER BY name LIMIT 50",[p])
  const dealer=await q(`SELECT model,stock,cap,per_hour AS "perHour",${priced} AS price,base FROM (SELECT model,base,cap,per_hour,least(cap,stock+floor(extract(epoch FROM now()-updated_at)/3600*per_hour)::int) stock FROM supply) s ORDER BY model`)
- return {version:1,next,truncated,dealer,...user,...await worksState(q,p),...await chainState(q,p),...await board(q,p),assets,listings,ledger,players,notifications:ledger.filter(r=>r.amount>0&&r.memo.startsWith('Market')).map(r=>'Sold • '+r.amount+' cents • '+r.memo)}
+ return {version:1,next,truncated,dealer,...user,...await worksState(q,p),...await chainState(q,p),...await socialState(q,p),...await board(q,p),assets,listings,ledger,players,notifications:ledger.filter(r=>r.amount>0&&r.memo.startsWith('Market')).map(r=>'Sold • '+r.amount+' cents • '+r.memo)}
 }
 // Keyset cursors are opaque base64url JSON [sortValue,id]. Results are live: rows inserted
 // behind the cursor are skipped and rows removed ahead are not returned; nothing is duplicated.
@@ -126,7 +127,7 @@ async function history(q,player,{after}){
 app.all('/api/v1/:route',async(req,res)=>{
  res.set('Cache-Control','no-store')
  const route=req.params.route,b=req.body
- check(req.method==='GET'?['state','receipt','page','market','history','provenance'].includes(route):req.method==='POST'&&['login','logout','register','action'].includes(route)&&req.get('X-Outshift')==='1'&&req.is('json')&&b,'Bad request',400)
+ check(req.method==='GET'?['state','receipt','page','market','history','provenance','profile','players'].includes(route):req.method==='POST'&&['login','logout','register','action'].includes(route)&&req.get('X-Outshift')==='1'&&req.is('json')&&b,'Bad request',400)
  const login=['login','register'].includes(route)
  let hash
  if(login){
@@ -184,6 +185,8 @@ app.all('/api/v1/:route',async(req,res)=>{
   }else if(route==='market')result=await search(q,req.query)
   else if(route==='history')result=await history(q,player.id,req.query)
   else if(route==='provenance')result=await provenance(q,req.query)
+  else if(route==='profile')result=await profile(q,player.id,req.query.name)
+  else if(route==='players')result=await discover(q,player.id,req.query)
   else{
    if(route==='state'&&req.get('X-Window')!=='1')res.set('Deprecation','true')
    result=route==='logout'?{ok:true}:await state(q,player.id,req)

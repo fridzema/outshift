@@ -49,5 +49,25 @@ await page.getByText('Fabrication bench',{exact:true}).waitFor()
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
    await page.screenshot({path:output+'/workshop-'+width+'.jpg',fullPage:true})
  }
- console.log('PASS project receipt recovery after lost response and reload, showcase, crew, escrow, desktop, mobile, tablet')
+ // Drivers: edit the profile through the durable action path and find the driver through server discovery.
+ await page.locator('nav a[href="#community"]').click()
+ await page.getByLabel('Profile line').fill('Night shift fabricator')
+ await button('⚒ wrench').click()
+ await button('Save profile').click()
+ await page.getByText('Night shift fabricator',{exact:true}).first().waitFor()
+ // The browser scenario's "Driver…" account lives on this same server.
+ const searched=page.waitForResponse(r=>r.url().includes('/api/v1/players?q=Driver')&&r.ok())
+ await page.getByLabel('Search drivers').fill('Driver')
+ const players=(await (await searched).json()).players
+ assert(players.length&&players.every(p=>p.name.startsWith('Driver')))
+ const card=page.locator('article').filter({has:page.getByRole('heading',{name:new RegExp(players[0].name)})})
+ await card.getByRole('button',{name:'View profile'}).click()
+ await button('Add friend').waitFor()
+ await page.getByText('No profile line yet.',{exact:true}).waitFor()
+ for(const width of [1366,390,768]){
+   await page.setViewportSize({width,height:900})
+   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+   await page.screenshot({path:output+'/drivers-'+width+'.jpg',fullPage:true})
+ }
+ console.log('PASS project receipt recovery after lost response and reload, showcase, crew, escrow, contract form, drivers profile and discovery, desktop, mobile, tablet')
 }finally{await browser.close()}

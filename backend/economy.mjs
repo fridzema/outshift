@@ -1,6 +1,7 @@
 import {community} from './community.mjs'
 import {work} from './works.mjs'
 import {chain,gain} from './chains.mjs'
+import {social,blocked} from './social.mjs'
 import contract from './contract.json' with {type:'json'}
 const fields=new Map(Object.entries(contract.actions))
 export const prices={alloy:1000,vela:50000,kestrel:80000,atlas:70000,factory:12000,rs:22000,stock6:8000,close6:15000,tour6:11000,road:4000,sport:8000,slide:7000}
@@ -65,6 +66,7 @@ export async function act(q,p,b){
  await q('INSERT INTO receipts SELECT id,$2,$3,revision,now() FROM players WHERE id=$1',[id,key,b])
  await q("SELECT set_config('outshift.op',$1,true),set_config('outshift.actor',$2,true)",[op,id])
  if(['found','join','leave','showcase','hide','invite','decline','policy','promote','demote','kick','transfer'].includes(op))return community(q,p,b)
+ if(['profile','befriend','respond','unfriend','block','unblock','report'].includes(op))return social(q,p,b)
  if(['buyResource','dismantle','fabricate'].includes(op))return chain(q,p,b)
  if(['manufacture','collect','project','restore','commission','accept','deliver','cancelOrder'].includes(op))return work(q,p,b)
  async function stock(delta){
@@ -123,6 +125,7 @@ export async function act(q,p,b){
    await q("UPDATE listings SET status='cancelled' WHERE id=$1",[listing])
   }else{
    check(l.seller!==id)
+   check(!(await blocked(q,id,l.seller)),'Unavailable')
    await money(q,id,l.seller,l.price,'Market '+listing)
    await gain(q,l.seller,'trading')
    if(!l.asset)await stock(1)

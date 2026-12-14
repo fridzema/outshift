@@ -1,6 +1,7 @@
 import {check,uuid,money,issue,useMaterials,draw} from './economy.mjs'
 import {contribute} from './community.mjs'
 import {gain,add,take} from './chains.mjs'
+import {blocked} from './social.mjs'
 const resources=['steel','rubber','electronics']
 const parts=['close6','tour6','rs','sport','slide','road','factory','stock6']
 
@@ -63,6 +64,7 @@ export async function work(q,p,b){
   check(o,'Order closed')
   if(op==='accept'){
    check(o.owner!==id&&!o.expired&&!o.contractor)
+   check(!(await blocked(q,id,o.owner)),'Unavailable')
    await q("UPDATE alloy_orders SET contractor=$2,status='accepted' WHERE id=$1",[order,id])
   }else if(op==='deliver'){
    check(o.contractor===id&&!o.expired)
