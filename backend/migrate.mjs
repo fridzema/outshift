@@ -41,7 +41,7 @@ try{
  await q("INSERT INTO production_jobs(owner) VALUES($1)",[P[2]])
  await q("INSERT INTO alloy_orders(owner) VALUES($1)",[P[1]])
  const snap=async()=>({p:await q('SELECT id,name,balance,materials FROM players ORDER BY id'),a:await q('SELECT id,owner,model,vehicle,slot,history FROM assets ORDER BY id'),
-  l:await q('SELECT * FROM listings ORDER BY id'),t:await q('SELECT id,payer,payee,amount FROM transfers ORDER BY id'),r:await q('SELECT player,key,request FROM receipts ORDER BY key'),
+  l:await q('SELECT id,seller,asset,price,status,buyer FROM listings ORDER BY id'),t:await q('SELECT id,payer,payee,amount FROM transfers ORDER BY id'),r:await q('SELECT player,key,request FROM receipts ORDER BY key'),
   j:await q('SELECT id,owner FROM production_jobs ORDER BY id'),o:await q('SELECT id,owner,status FROM alloy_orders ORDER BY id'),s:await q('SELECT digest FROM sessions')})
  const before=await snap()
  // A failing later migration must roll back the whole upgrade.

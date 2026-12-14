@@ -15,7 +15,7 @@ try{
  await migration.query('BEGIN')
  await migration.query('CREATE TABLE IF NOT EXISTS migrations(version int PRIMARY KEY)')
  await migration.query('LOCK TABLE migrations IN EXCLUSIVE MODE')
- for(const [index,file] of ['schema.sql','works.sql','starter.sql','supply.sql','crews.sql',...(process.env.NODE_ENV!=='production'&&process.env.MIGRATION_EXTRA?[process.env.MIGRATION_EXTRA]:[])].entries()){
+ for(const [index,file] of ['schema.sql','works.sql','starter.sql','supply.sql','crews.sql','market.sql',...(process.env.NODE_ENV!=='production'&&process.env.MIGRATION_EXTRA?[process.env.MIGRATION_EXTRA]:[])].entries()){
   if((await migration.query('INSERT INTO migrations VALUES($1) ON CONFLICT DO NOTHING',[index+1])).rowCount)
    await migration.query(fs.readFileSync(file,'utf8'))
  }
@@ -59,10 +59,50 @@ async function state(q,p,req){
  const dealer=await q(`SELECT model,stock,cap,per_hour AS "perHour",${priced} AS price,base FROM (SELECT model,base,cap,per_hour,least(cap,stock+floor(extract(epoch FROM now()-updated_at)/3600*per_hour)::int) stock FROM supply) s ORDER BY model`)
  return {version:1,next,dealer,...user,...await worksState(q,p),...await board(q,p),assets,listings,ledger,players,notifications:ledger.filter(r=>r.amount>0&&r.memo.startsWith('Market')).map(r=>'Sold • '+r.amount+' cents • '+r.memo)}
 }
+// Keyset cursors are opaque base64url JSON [sortValue,id]. Results are live: rows inserted
+// behind the cursor are skipped and rows removed ahead are not returned; nothing is duplicated.
+const encode=v=>Buffer.from(JSON.stringify(v)).toString('base64url')
+function decode(c){
+ if(c===undefined)return null
+ let v
+ try{v=JSON.parse(Buffer.from(String(c),'base64url').toString())}catch{v=null}
+ check(Array.isArray(v)&&v.length===2&&uuid(v[1])&&(typeof v[0]==='number'||typeof v[0]==='string'),'Bad cursor',400)
+ return v
+}
+const PAGE=24
+async function search(q,{q:text='',kind='all',min,max,sort='new',after}){
+ check(typeof text==='string'&&text.length<=40&&['all','vehicle','component','material'].includes(kind)&&['new','price'].includes(sort),'Bad search',400)
+ const cents=v=>{if(v===undefined)return null;const n=Number(v);check(Number.isSafeInteger(n)&&n>=0&&n<=10000000,'Bad price',400);return n}
+ const cur=decode(after)
+ if(cur)check(sort==='price'?typeof cur[0]==='number':!isNaN(Date.parse(cur[0])),'Bad cursor',400)
+ const order=sort==='price'?'l.price ASC,l.id ASC':'l.listed_at DESC,l.id DESC'
+ const keyset=sort==='price'?'(l.price,l.id)>($5::int,$6::uuid)':'(l.listed_at,l.id)<($5::timestamptz,$6::uuid)'
+ const rows=await q(`SELECT l.id,l.price,l.asset,l.listed_at,l.listed_at::text AS at,u.name AS seller,coalesce(a.kind,'material') kind,coalesce(a.model,'alloy') model,
+   coalesce(a.hp,100) hp,coalesce(a.km,0) km,coalesce(a.history[greatest(1,cardinality(a.history)-4):],'{}') history
+   FROM listings l JOIN players u ON u.id=l.seller LEFT JOIN assets a ON a.id=l.asset
+   WHERE l.status='open' AND ($1='all' OR coalesce(a.kind,'material')=$1)
+   AND ($2='' OR coalesce(a.model,'alloy') ILIKE '%'||$2||'%' OR u.name ILIKE '%'||$2||'%' OR l.asset::text LIKE lower($2)||'%')
+   AND ($3::int IS NULL OR l.price>=$3) AND ($4::int IS NULL OR l.price<=$4) AND ($5::text IS NULL OR ${keyset})
+   ORDER BY ${order} LIMIT ${PAGE+1}`,[kind,text.replace(/[\\%_]/g,'\\$&'),cents(min),cents(max),cur?.[0]??null,cur?.[1]??null])
+ const more=rows.length>PAGE
+ if(more)rows.pop()
+ const last=rows.at(-1)
+ return {version:1,live:true,listings:rows,next:more?encode([sort==='price'?last.price:last.at,last.id]):null}
+}
+async function history(q,player,{after}){
+ const cur=decode(after)
+ if(cur)check(!isNaN(Date.parse(cur[0])),'Bad cursor',400)
+ const rows=await q(`SELECT id,amount,memo,time,time::text AS at FROM entries WHERE player=$1 AND ($2::timestamptz IS NULL OR (time,id)<($2::timestamptz,$3::uuid))
+  ORDER BY time DESC,id DESC LIMIT ${PAGE+1}`,[player,cur?.[0]??null,cur?.[1]??null])
+ const more=rows.length>PAGE
+ if(more)rows.pop()
+ const last=rows.at(-1)
+ return {version:1,live:true,entries:rows,next:more?encode([last.at,last.id]):null}
+}
 app.all('/api/v1/:route',async(req,res)=>{
  res.set('Cache-Control','no-store')
  const route=req.params.route,b=req.body
- check(req.method==='GET'?['state','receipt','page'].includes(route):req.method==='POST'&&['login','logout','register','action'].includes(route)&&req.get('X-Outshift')==='1'&&req.is('json')&&b,'Bad request',400)
+ check(req.method==='GET'?['state','receipt','page','market','history'].includes(route):req.method==='POST'&&['login','logout','register','action'].includes(route)&&req.get('X-Outshift')==='1'&&req.is('json')&&b,'Bad request',400)
  const login=['login','register'].includes(route)
  let hash
  if(login){
@@ -117,7 +157,9 @@ app.all('/api/v1/:route',async(req,res)=>{
    check(typeof kind==='string'&&Object.hasOwn(pages,kind))
    const rows=await q(pages[kind]+' AND ($1::uuid IS NULL OR id>$1) ORDER BY id LIMIT 26',pages[kind].includes('$2')?[after,player.id]:[after])
    result={rows:rows.slice(0,25),next:rows.length>25?rows[24].id:null}
-  }else result=route==='logout'?{ok:true}:await state(q,player.id,req)
+  }else if(route==='market')result=await search(q,req.query)
+  else if(route==='history')result=await history(q,player.id,req.query)
+  else result=route==='logout'?{ok:true}:await state(q,player.id,req)
   await q('COMMIT')
   if(login&&native)result.token=token
   if(login&&!native)res.cookie('sid',token,{httpOnly:true,sameSite:'strict',secure:process.env.NODE_ENV==='production',maxAge:28800000})

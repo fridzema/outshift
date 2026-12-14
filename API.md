@@ -20,3 +20,9 @@ See backend/contract.json for exact action keys. GET /api/v1/receipt?key=UUID re
 
 ## Collection windows
 Browser and Godot send X-Window: 1 for the initial snapshot and commands. The response includes at most 24 garage roots with their installed components and 24 open listings. fleetSize and assetValue cover the entire garage. To continue, send the same header on GET /api/v1/state?more=assets&after=UUID or more=listings using the matching next field. Reject an unexpected actor, revision or cursor. Refresh after changes. Legacy clients omit the header. Search applies to loaded offers. This limits rows, not history lengths, and the live marketplace can change between pages.
+
+## Mission VI • search and history
+* `GET /api/v1/market?q=&kind=all|vehicle|component|material&min=&max=&sort=new|price&after=` searches every open listing on the server. q matches model, seller name or asset UUID prefix (40 characters, wildcards escaped). min/max are cents. Pages hold 24 rows ordered by (listed_at DESC, id DESC) or (price, id). History arrays carry only the latest five entries.
+* `GET /api/v1/history?after=` returns the caller's ledger entries by (time DESC, id DESC), 24 per page.
+* Cursors are opaque. Both routes are live views, not frozen snapshots: a row removed ahead of the cursor is skipped, a row inserted behind it is not returned, and no row is returned twice. A malformed cursor is a 400.
+* The legacy `page?kind=ledger` orders by UUID and is not chronological; prefer `history`.

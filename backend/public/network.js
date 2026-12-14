@@ -35,7 +35,7 @@ const offer = id => `<details><summary>List for sale</summary>
   <input aria-label="Price in dollars" type="number" step=".01" min=".01" max="100000" required placeholder="Price ($)">
   <button class="primary">Publish</button></form>
   <p>Reserved until sold or canceled. A car includes its fitted parts.</p></details>`
-let state, registering=false, timer, pending, search='', category='all'
+let state, registering=false, timer, pending, search='', category='all', found=null, finding
 const cars = () => state.assets.filter(a=>a.kind==='vehicle')
 const parts = () => state.assets.filter(a=>a.kind==='component')
 const net = () => state.balance+state.assetValue+state.materials*1000
@@ -124,12 +124,27 @@ function inventory() {
 }
 
 function listings() {
-  const list=state.listings.filter(l=>(category==='all'||category===l.kind) && [label(l.model),l.seller,l.asset].join(' ').toLowerCase().includes(search.toLowerCase()))
+  const list=found?found.listings:state.listings
   return list.map(l=>`<article>${image(l.model)}<small>${esc(l.kind)} / ${esc(l.seller)}</small>
     <h2>${label(l.model)}</h2><p>${l.kind==='material'?'Single unit':esc(l.hp)+'% condition · '+esc(l.km)+' km'}</p>
     <div class="row"><strong class="money">${cash(l.price)}</strong>
     ${l.seller===state.name?action('Cancel listing','cancel',{listing:l.id}):action('Purchase','buy',{listing:l.id},'primary')}</div>
-    ${l.kind==='material'?'':history(l)}</article>`).join('') || empty('No match in loaded listings. Check for more offers below.')
+    ${l.kind==='material'?'':history(l)}</article>`).join('') + (found?.next?'<button type="button" data-more-results>Load more results</button>':'')
+    || empty(found?'No open listing matches this search.':'No listings yet.')
+}
+// Search runs on the server across every open listing; results are a live view, not a frozen snapshot.
+async function find(more=false){
+  if(!more&&!search.trim()&&category==='all'){found=null;document.querySelector('#listings').innerHTML=listings();return}
+  const ticket=finding=Symbol()
+  const query=new URLSearchParams({q:search.trim().slice(0,40),kind:category,...(more?{after:found.next}:{})})
+  try{
+    const res=await fetch('/api/v1/market?'+query,{headers:{'X-Outshift':'1','X-Actor':state.id}})
+    const body=await res.json()
+    if(ticket!==finding)return
+    if(!res.ok)return notify(body.error||'Search failed',true)
+    found=more?{listings:[...found.listings,...body.listings],next:body.next}:body
+    document.querySelector('#listings').innerHTML=listings()
+  }catch{notify('Search failed. Check your connection.',true)}
 }
 function market() {
   return title('Player exchange','Marketplace')+`
@@ -240,9 +255,11 @@ async function request(path,data) {
       registering=false
       category='all'
       search=''
+      found=null
       location.hash='home'
     } else {
       state=body
+      if(found)queueMicrotask(()=>find())
       pending=JSON.parse(localStorage.getItem(slot())||'null')
       if(pending){
         const result=await fetch('/api/v1/receipt?key='+encodeURIComponent(pending.key),{signal:controller.signal})
@@ -297,8 +314,10 @@ document.addEventListener('input',e=>{
   if(e.target.type==='search') search=e.target.value
   else if(e.target.matches('[aria-label="Listing type"]')) category=e.target.value
   else return
-  document.querySelector('#listings').innerHTML=listings()
+  clearTimeout(find.timer)
+  find.timer=setTimeout(find,250)
 })
+document.addEventListener('click',e=>{if(e.target.matches('[data-more-results]'))find(true)})
 window.addEventListener('hashchange',()=>{
   draw()
   window.scrollTo(0,0)
