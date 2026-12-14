@@ -39,9 +39,11 @@ try{
  await q("INSERT INTO sessions VALUES(encode(sha256(convert_to($1,'UTF8')),'hex'),$2,true,now()+interval '1 hour')",[token,P[2]])
  const key=uid();await q("INSERT INTO receipts(player,key,request,revision,settled) VALUES($1,$2,$3,1,now())",[P[2],key,{key,op:'supply',model:'alloy'}])
  await q("INSERT INTO production_jobs(owner) VALUES($1)",[P[2]])
- await q("INSERT INTO alloy_orders(owner) VALUES($1)",[P[1]])
+ const [ord]=await q("INSERT INTO alloy_orders(owner) VALUES($1) RETURNING id",[P[1]])
+ await q("INSERT INTO transfers(payer,payee,amount,memo) VALUES($1,NULL,3500,$2)",[P[1],'Escrow '+ord.id])
+ await q("UPDATE players SET balance=balance-3500 WHERE id=$1",[P[1]])
  const snap=async()=>({p:await q('SELECT id,name,balance,materials FROM players ORDER BY id'),a:await q('SELECT id,owner,model,vehicle,slot,history FROM assets ORDER BY id'),
-  l:await q('SELECT id,seller,asset,price,status,buyer FROM listings ORDER BY id'),t:await q('SELECT id,payer,payee,amount FROM transfers ORDER BY id'),r:await q('SELECT player,key,request FROM receipts ORDER BY key'),
+  l:await q('SELECT id,seller,asset,price,status,buyer FROM listings ORDER BY id'),t:await q('SELECT id,payer,payee,amount,memo FROM transfers ORDER BY id'),r:await q('SELECT player,key,request FROM receipts ORDER BY key'),
   j:await q('SELECT id,owner FROM production_jobs ORDER BY id'),o:await q('SELECT id,owner,status FROM alloy_orders ORDER BY id'),s:await q('SELECT digest FROM sessions')})
  const before=await snap()
  // A failing later migration must roll back the whole upgrade.
@@ -54,6 +56,7 @@ try{
  assert.ok(good.ok)
  try{
   assert.deepEqual(await snap(),before)
+  assert.deepEqual((await q('SELECT held FROM escrow_held')).map(r=>r.held),[3500])
   assert.deepEqual((await q('SELECT DISTINCT bound FROM players')).map(r=>r.bound),['0'])
   assert.deepEqual((await q('SELECT DISTINCT bound FROM assets')).map(r=>r.bound),[false])
   assert.equal((await q("SELECT count(*)::int n FROM players p WHERE balance<>(SELECT coalesce(sum(amount),0) FROM entries WHERE player=p.id)"))[0].n,0)
@@ -61,7 +64,7 @@ try{
   const res=await fetch('http://127.0.0.1:4191/api/v1/action',{method:'POST',headers:{'X-Outshift':'1','Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({key,op:'supply',model:'alloy'})})
   assert.equal(res.status,200)
   assert.equal((await res.json()).materials,4)
-  assert.deepEqual(await q('SELECT id,payer,payee,amount FROM transfers ORDER BY id'),before.t)
+  assert.deepEqual(await q('SELECT id,payer,payee,amount,memo FROM transfers ORDER BY id'),before.t)
   await assert.rejects(q("INSERT INTO listings(seller,asset,price) VALUES($1,$2,1)",[P[0],loose.id]),/reserved/)
  }finally{good.s.kill()}
  console.log('MIGRATE PASS populated v2 to v'+(await q('SELECT max(version) v FROM migrations'))[0].v+', UUIDs, balances, ledger, installs, listings, receipts, jobs, orders, failed upgrade rolled back')

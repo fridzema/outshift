@@ -47,7 +47,7 @@ export async function work(q,p,b){
  }else if(op==='commission'){
   check(!(await q('SELECT id FROM alloy_orders WHERE owner=$1 AND settled_at IS NULL',[id])).length,'Close your active order first')
   const [o]=await q('INSERT INTO alloy_orders(owner) VALUES($1) RETURNING id,price',[id])
-  await q('UPDATE alloy_orders SET bound=$2 WHERE id=$1',[o.id,await money(q,id,null,o.price,'Escrow '+o.id)])
+  await q('UPDATE alloy_orders SET bound=$2 WHERE id=$1',[o.id,await money(q,id,null,o.price,'Escrow '+o.id,null,o.id)])
  }else{
   check(uuid(order))
   const [o]=await q('SELECT *,now()>=deadline expired FROM alloy_orders WHERE id=$1 AND settled_at IS NULL FOR UPDATE',[order])
@@ -59,7 +59,7 @@ export async function work(q,p,b){
    check(o.contractor===id&&!o.expired)
    await useMaterials(q,id,o.quantity,true)
    await q('UPDATE players SET materials=materials+$2 WHERE id=$1',[o.owner,o.quantity])
-   await money(q,null,id,o.price,'Fulfilled '+order,o.bound)
+   await money(q,null,id,o.price,'Fulfilled '+order,o.bound,order)
    await q("UPDATE alloy_orders SET status='delivered',settled_at=now() WHERE id=$1",[order])
    await contribute(q,id,'delivery')
   }else{
@@ -69,7 +69,7 @@ export async function work(q,p,b){
     return
    }
    check(o.owner===id&&(!o.contractor||o.expired))
-   await money(q,null,id,o.price,'Refund '+order,o.bound)
+   await money(q,null,id,o.price,'Refund '+order,o.bound,order)
    await q("UPDATE alloy_orders SET status='cancelled',contractor=NULL,settled_at=now() WHERE id=$1",[order])
   }
  }

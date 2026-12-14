@@ -16,3 +16,6 @@ New drivers still receive $1,000 and a Vela, but the grant is bound. Bound cents
 
 ## Mission VI • Dealer supply (migration 4)
 NPC supply is finite. Each model has stock, a cap and an hourly restock rate, replenished lazily on server time when it is read or bought. Price equals the catalog base while stock is at least half the cap, then rises linearly to +50% when empty. Sold-out models refuse purchases. Purchases lock only that model's supply row, so the hottest row (alloy) is a per-item serialization point; measure it before scaling. Dock salvage projects draw from the same book (4 cap, 1 per hour). The browser dealer shows stock, restock rate and scarcity premium from state.dealer. Market value labels still use catalog estimates.
+
+## Mission VI • Escrow legs (migration 7)
+Every escrow, payout and refund transfer carries the order UUID in transfers.escrow; legacy legs were backfilled from their memos. The escrow_held view gives held cents per order. Invariant, asserted in living.mjs and on the populated upgrade: held equals price while unsettled and zero once settled. Escrow is therefore reconciled independently of other treasury mint and sink transfers. It is still treasury-backed, not a separate wallet.

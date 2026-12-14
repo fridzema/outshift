@@ -11,7 +11,7 @@ export const uuid=s=>typeof s==='string' && /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0
 // Starter-grant cents are spent first and stay bound wherever they go: a payee receives them as bound cents,
 // and anything bought with them is bound. Bound value is usable but never becomes transferable wealth.
 // Returns the bound cents used so callers can bind outputs or escrow.
-export async function money(q,from,to,n,memo,bound=null){
+export async function money(q,from,to,n,memo,bound=null,escrow=null){
  let used=bound??0
  if(from){
   const [r]=await q(`UPDATE players SET balance=balance-$2,bound=greatest(0,bound-$2)
@@ -20,7 +20,7 @@ export async function money(q,from,to,n,memo,bound=null){
   used=Number(r.used)
  }
  if(to) await q('UPDATE players SET balance=balance+$2,bound=bound+$3 WHERE id=$1',[to,n,Math.min(used,n)])
- await q('INSERT INTO transfers(payer,payee,amount,memo) VALUES($1,$2,$3,$4)',[from,to,n,memo])
+ await q('INSERT INTO transfers(payer,payee,amount,memo,escrow) VALUES($1,$2,$3,$4,$5)',[from,to,n,memo,escrow])
  return used
 }
 // Consume materials, bound units first. Returns true when any bound unit was used.

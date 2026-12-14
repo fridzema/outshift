@@ -96,6 +96,9 @@ try{
  const next=await get('page?kind=ledger&after='+page.next)
  assert.ok(next.rows.length&&!next.rows.some(r=>page.rows.some(x=>x.id===r.id)))
  assert.equal((await db.query('SELECT id FROM players p WHERE balance<>(SELECT sum(amount) FROM entries WHERE player=p.id)')).rowCount,0)
+ // Escrow is reconciled per order from tagged legs, independent of other treasury mint and sink transfers.
+ assert.equal((await db.query("SELECT id FROM escrow_held WHERE held<>CASE WHEN settled_at IS NULL THEN price ELSE 0 END")).rowCount,0)
+ assert.ok((await db.query("SELECT count(*)::int n FROM escrow_held WHERE status IN ('cancelled','delivered')")).rows[0].n>=3)
  console.log('PASS independent lock, production restart, lost reply, receipts, restored VIN, escrow, crew score, pagination and wallets')
  const env={...process.env,NETWORK_NAME:creds[1].name,NETWORK_PASSWORD:creds[1].password,NETWORK_VIN:vehicle}
  delete env.DATABASE_URL
