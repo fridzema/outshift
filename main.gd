@@ -442,7 +442,9 @@ func context():
 	return ""
 
 func prompt():
-	if network.practice:return "P / Use   Network     •     Practice only"
+	if network.practice:
+		var desk={"Inventory":"Fleet and dismantling","Service":"Press and fabrication"}.get(context(),"") if network.room_view else ""
+		return "E    "+desk if desk else "P / Use   Network     •     Practice only"
 	if notice:return notice
 	if car() and life.gate>=0:return "R  Cancel run     Space  Handbrake     T  Tow"
 	if car() and life.jobs.active:return "M  Map     I  Delivery     Space  Handbrake"
@@ -552,6 +554,12 @@ func action(id):
 		if id=="pause":network.leave()
 		return
 	if network.practice:
+		# Harbor room stations open the matching Network panel; commands still go through network.command.
+		var desk={"Inventory":"Fleet","Service":"Works"}.get(context(),"") if network.room_view else ""
+		if id=="use" and desk:
+			network.stop()
+			network.switch(desk)
+			return
 		if id in ["phone","pause","use","pack","shop","map"]:network.stop()
 		if id=="tow":car().park(Vector3(0,.8,0),0.)
 		return

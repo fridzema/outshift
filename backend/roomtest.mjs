@@ -91,5 +91,7 @@ try{
  const views=await Promise.all([proc('room_view_test.gd','a',0),new Promise(r=>setTimeout(r,1500)).then(()=>proc('room_test.gd','b',1))])
  for(const r of views){assert.equal(r.code,0,r.out);assert.doesNotMatch(r.out,/SCRIPT ERROR/)}
  console.log(views[0].out.match(/ROOM VIEW PASS.*/)[0])
- console.log('ROOM PASS ticket ownership, presence, verified showcase, bounds, speed, emote, replay, forged and expired tickets, disconnect, reconnect, block, capacity 4, flood cut-off, persistent state unchanged, two native Godot clients, rendered game client')
+ assert.match(views[0].out,/ROOM STATION PASS Service -> Works/)
+ console.log(views[0].out.match(/ROOM STATION PASS.*/)[0])
+ console.log('ROOM PASS ticket ownership, presence, verified showcase, bounds, speed, emote, replay, forged and expired tickets, disconnect, reconnect, block, capacity 4, flood cut-off, persistent state unchanged, two native Godot clients, rendered game client, walk-up station')
 }finally{api_.kill();room.kill();await pool.query(`DROP SCHEMA ${schema} CASCADE`);await pool.end()}

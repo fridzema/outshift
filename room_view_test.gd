@@ -61,6 +61,12 @@ func run():
 	# Stay until the other participant has finished its own checks and left.
 	end=Time.get_ticks_msec()+15000
 	while n.room_view.ghosts.has(other) and Time.get_ticks_msec()<end:await process_frame
-	g.action("phone")
+	# Walk to the Service station: the prompt changes and use opens the Works panel online.
+	g.pilot.position=Vector3(g.world.STATIONS.Service.x,.2,g.world.STATIONS.Service.y)
+	await create_timer(.2).timeout
+	if not "Press and fabrication" in g.prompt():return fail("station prompt "+g.prompt())
+	g.action("use")
+	if n.practice or n.room_view or n.tab!="Works" or g.ui.page!="online":return fail("station did not open Works")
+	print("ROOM STATION PASS Service -> ",n.tab)
 	await create_timer(.3).timeout
 	quit()
