@@ -112,3 +112,8 @@ The native client now records every online action atomically under user:// (oper
 Not yet: walking up to a physical Motor Works station for an online operation (phone only), blocking and friends, profiles, businesses, rooms, authoritative driving, device runs.
 
 Exact next task: structured vehicle provenance (an asset_events table written by issue, transfer, install, remove, restore, dismantle and contract delivery; keep the text history array for compatibility) and a condition- and configuration-based valuation replacing catalog estimates in state.
+
+## Mission VI • fourth increment, 2026-12-14
+Migration 10 adds asset_events written by an AFTER trigger on assets (created, transferred, installed, removed, repaired, refurbished, restored, consumed) with the command and actor from transaction-local settings, a provenance route and a condition- and mileage-scaled estimate used for every asset value. Migration 11 adds profiles, privacy, friendships, blocks and reports; blocking is enforced in purchases, contract acceptance, crew invites, discovery and profiles. The Drivers route is the second Vue module. Full ./backend/check.sh passed (19 checks). Captures inspected and kept under artifacts/mission6 (drivers-1366, drivers-390, workshop-1366). The first smoke version of driver search passed on stale results; it now waits for the actual search response and opens a profile.
+
+Exact next task: one player-owned workshop business (migration 12): name, owner, two bays, officer role reuse from crews, customers submit a vehicle restoration order with escrowed fee, the business restores using its own stock or contracted parts, payment settles to the owner and contracted members, all under player row locks; then a browser page and a phone view.

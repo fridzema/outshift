@@ -49,7 +49,9 @@ Collection windows are now used by both shipped clients. Legacy requests still a
 |P1|Production chains and verified skills|Done|chain.mjs, bench UI|
 |P1|Material and component contracts with chosen terms|Done|chain.mjs|
 |P1|Three-driver vertical slice on PostgreSQL|Done|scenario.mjs (native part in online_test.gd)|
-|P1|Structured provenance events, condition-based valuation, more skill unlocks|Next|-|
-|P1|Profiles, friends, blocking, reporting, privacy; first business|Open|-|
+|P1|Trigger-written provenance events, condition-based estimates|Done|scenario.mjs|
+|P1|Profiles, privacy, friends, blocking, reports; Vue Drivers page|Done|friends.mjs, smoke.mjs|
+|P1|First player-owned business (workshop taking restoration orders with contractor roles)|Next|-|
+|P1|More skill unlocks, valuation in market listings|Open|-|
 |P1|Native workshop operations through Godot; Vue migration of remaining routes|Open|-|
 |P2|Social garage room (built-in WebSockets), authoritative time trial|Open|needs P1 social permissions|
