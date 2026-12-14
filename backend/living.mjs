@@ -79,9 +79,17 @@ try{
  assert.equal((await read(b)).materials,2)
  const crew=(await act(maker,'found',{name:'Quayside'})).crews[0].id
  const board=await act(c,'join',{crew})
- assert.equal(board.crews[0].score,2)
+ // Mission VI: points are events credited at settlement, not retroactive sums over current members.
+ assert.equal(board.crews[0].score,0)
+ assert.equal(board.crew.role,'member')
  assert.equal(board.shows[0].id,vehicle)
  await act(maker,'leave',{},409)
+ const order2=(await act(b,'commission')).orders[0].id
+ await act(c,'accept',{order:order2})
+ await alloy(c);await alloy(c)
+ assert.equal((await act(c,'deliver',{order:order2})).crews[0].score,1)
+ assert.equal((await act(c,'leave')).crew,null)
+ assert.equal((await read(maker)).crews[0].score,1)
  for(let i=0;i<26;i++)await alloy(b)
  const page=await get('page?kind=ledger')
  assert.equal(page.rows.length,25)

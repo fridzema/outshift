@@ -77,6 +77,27 @@
     "showcase": [
       "vehicle"
     ],
-    "hide": []
+    "hide": [],
+    "invite": [
+      "name"
+    ],
+    "decline": [
+      "crew"
+    ],
+    "policy": [
+      "open"
+    ],
+    "promote": [
+      "name"
+    ],
+    "demote": [
+      "name"
+    ],
+    "kick": [
+      "name"
+    ],
+    "transfer": [
+      "name"
+    ]
   }
 }

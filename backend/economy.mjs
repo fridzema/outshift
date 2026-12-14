@@ -62,7 +62,7 @@ export async function act(q,p,b){
  await q('SELECT id FROM players WHERE id=ANY($1) ORDER BY id FOR UPDATE',[affected])
  await q('UPDATE players SET revision=revision+1 WHERE id=ANY($1)',[affected])
  await q('INSERT INTO receipts SELECT id,$2,$3,revision,now() FROM players WHERE id=$1',[id,key,b])
- if(['found','join','leave','showcase','hide'].includes(op))return community(q,p,b)
+ if(['found','join','leave','showcase','hide','invite','decline','policy','promote','demote','kick','transfer'].includes(op))return community(q,p,b)
  if(['manufacture','collect','project','restore','commission','accept','deliver','cancelOrder'].includes(op))return work(q,p,b)
  async function stock(delta){
   check((await q('UPDATE players SET materials=materials+$2 WHERE id=$1 AND materials+$2>=0 RETURNING id',[id,delta])).length,'Need more alloy')

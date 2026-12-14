@@ -5,6 +5,7 @@ for f in *.mjs public/*.js; do node --check "$f"; done
 npm run build
 node migrate.mjs
 node provenance.mjs
+node crew.mjs
 export REGISTER_LIMIT=1000
 export GRANT_POLICY=open # legacy trade fixtures predate starter provenance
 node test.mjs

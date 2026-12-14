@@ -5,7 +5,9 @@ interface Snapshot {
   id:string; name:string; assets:Asset[]; materials:number
   jobs:{id:string;status:string;ready_at:string}[]
   orders:{id:string;status:string;owner:string;contractor:string|null}[]
-  crews:{id:string;name:string;founder:string;members:string[];score:number}[]
+  crews:{id:string;name:string;founder:string;members:string[];size:number;open:boolean;score:number}[]
+  crew:{id:string;name:string;open:boolean;role:'owner'|'officer'|'member';roster:{name:string;role:string}[];log:{kind:string;actor:string|null;subject:string|null;points:number}[]}|null
+  invites:{id:string;name:string;by:string}[]
   shows:{id:string;name:string;model:string;km:number;hp:number}[]
 }
 const id=(s:string)=>s.slice(0,8).toUpperCase()
@@ -17,7 +19,9 @@ const photo=(model:string)=>['vela','atlas','kestrel'].includes(model)?h('img',{
 export function mountWorkshop(target:Element,s:Snapshot) {
   const title=ref('')
   const cars=s.assets.filter(a=>a.kind==='vehicle'&&!a.listed)
-  const member=s.crews.find(c=>c.members.includes(s.name))
+  const member=s.crew
+  const invitee=ref('')
+  const roleName={owner:'Owner',officer:'Officer',member:'Member'}
   const running=s.jobs.filter(j=>j.status!=='collected')
   const app=createApp({
     setup:()=>()=>[
@@ -57,13 +61,26 @@ export function mountWorkshop(target:Element,s:Snapshot) {
           c.model==='kestrel'&&c.hp===36?action('Restore · $120','restore',{vehicle:c.id},true):null,
           s.shows.some(v=>v.id===c.id)?action('Hide display','hide'):action('Show publicly','showcase',{vehicle:c.id}),link('Fit parts →','inventory')
         ])]))),
-      bar('Crews'),h('p','Collect batches and fulfill deliveries to improve your crew score.'),
+      bar('Crews'),h('p','Pressed batches and fulfilled deliveries earn permanent points for the crew you belong to at the time.'),
       h('section',{class:'grid'},[
-        !member?h('article',[caption('Start a crew'),h('p','Choose a public name.'),
+        ...s.invites.map(i=>h('article',[caption('Invitation from '+i.by),h('h2',i.name),h('div',{class:'actions'},[action('Accept invite','join',{crew:i.id},true),action('Decline','decline',{crew:i.id})])])),
+        member?h('article',[caption(roleName[member.role]+' / '+(member.open?'Open crew':'Invite only')),h('h2',member.name),
+          ...member.roster.map(r=>h('div',{class:'row'},[h('span',r.name+' · '+roleName[r.role as keyof typeof roleName]),
+            r.name===s.name?null:h('div',{class:'actions'},[
+              member.role==='owner'&&r.role==='member'?action('Promote','promote',{name:r.name}):null,
+              member.role==='owner'&&r.role==='officer'?action('Demote','demote',{name:r.name}):null,
+              member.role==='owner'?action('Make owner','transfer',{name:r.name}):null,
+              (member.role==='owner'&&r.role!=='owner')||(member.role==='officer'&&r.role==='member')?action('Remove','kick',{name:r.name}):null])])),
+          member.role!=='member'?h('div',{class:'actions'},[h('input',{placeholder:'Driver name','aria-label':'Invite driver',maxlength:24,value:invitee.value,onInput:(e:Event)=>invitee.value=(e.target as HTMLInputElement).value}),
+            action('Invite','invite',{name:invitee.value.trim()})]):null,
+          member.role==='owner'?action(member.open?'Make invite only':'Open to all','policy',{open:!member.open}):null,
+          member.role==='owner'&&member.roster.length>1?caption('Transfer ownership before leaving'):action(member.roster.length>1?'Leave crew':'Disband crew','leave'),
+          h('details',[h('summary','Crew log'),...member.log.map(e=>h('p',[e.actor,e.kind,e.subject].filter(Boolean).join(' · ')+(e.points?' · +'+e.points:'')))])])
+        :h('article',[caption('Start a crew'),h('p','Choose a public name.'),
           h('input',{placeholder:'Crew name','aria-label':'Crew name',maxlength:23,value:title.value,onInput:(e:Event)=>title.value=(e.target as HTMLInputElement).value}),
-          action('Found crew','found',{name:title.value.trim()})]):null,
-        ...s.crews.map(c=>h('article',[caption('Score / '+c.score),h('h2',c.name),h('p',c.members.join(' · ')),
-          !member?action('Join crew','join',{crew:c.id}):member.id===c.id?(c.founder===s.id?caption('Founder'):action('Leave crew','leave')):null]))
+          action('Found crew','found',{name:title.value.trim()})]),
+        ...s.crews.filter(c=>c.id!==member?.id).map(c=>h('article',[caption('Score / '+c.score+' · '+c.size+' members'),h('h2',c.name),h('p',c.members.join(' · ')),
+          !member&&c.open?action('Join crew','join',{crew:c.id}):!member?caption('Invite only'):null]))
       ]),
       bar('Public paddock'),
       h('section',{class:'grid'},s.shows.length?s.shows.map(v=>h('article',[photo(v.model),caption(v.model+' / '+id(v.id)),h('h2',v.name),h('p',v.km+' km · '+v.hp+'% condition')])):[h('p','Select a car from your bays to display it here.')])

@@ -1,4 +1,5 @@
 import {check,uuid,money,issue,useMaterials,draw} from './economy.mjs'
+import {contribute} from './community.mjs'
 
 // The caller holds the actor's row lock and owns the receipt transaction.
 export async function worksState(q,id){
@@ -27,6 +28,7 @@ export async function work(q,p,b){
   const [part]=await q(`INSERT INTO assets(owner,kind,model,slot,history,bound)
    VALUES($1,'component','close6','gearbox',ARRAY[$2::text],$3) RETURNING id`,[id,'Forged by '+p.name+' • '+job,j.bound])
   await q('UPDATE production_jobs SET output=$2 WHERE id=$1',[job,part.id])
+  await contribute(q,id,'press')
  }else if(op==='project'){
   const bound=(await money(q,id,null,await draw(q,'project'),'Dock salvage • Kestrel'))>0
   const [car]=await q(`INSERT INTO assets(owner,kind,model,hp,km,history,bound)
@@ -59,6 +61,7 @@ export async function work(q,p,b){
    await q('UPDATE players SET materials=materials+$2 WHERE id=$1',[o.owner,o.quantity])
    await money(q,null,id,o.price,'Fulfilled '+order,o.bound)
    await q("UPDATE alloy_orders SET status='delivered',settled_at=now() WHERE id=$1",[order])
+   await contribute(q,id,'delivery')
   }else{
    check(op==='cancelOrder')
    if(o.contractor===id&&!o.expired){
