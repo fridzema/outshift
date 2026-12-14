@@ -44,7 +44,7 @@ func run():
 	for i in 10:
 		room.move(target*0.1*(i+1),0.)
 		await create_timer(0.12).timeout
-	if not await wait_for(room,func():var p=room.find(other);return p!=null and absf(absf(p.x)-1.0)<0.01):return fail("no motion from "+other)
+	if not await wait_for(room,func():var p=room.find(other);return p!=null and absf(absf(p.x)-1.0)<0.01):return fail("no motion from "+other+" last "+str(room.find(other)))
 	if role=="a":
 		var mine=room.find(me)
 		if mine.car==null or mine.car.id!=car or mine.car.parts.size()!=3:return fail("showcase")
