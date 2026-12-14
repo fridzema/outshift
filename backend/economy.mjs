@@ -9,13 +9,13 @@ export function check(ok,message='Unavailable',status=409){
  if(!ok) throw Object.assign(new Error(message),{status,public:true})
 }
 export const uuid=s=>typeof s==='string' && /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(s)
-// Starter-grant cents are spent first and stay bound wherever they go: a payee receives them as bound cents,
+// Earned cents are spent first; starter-grant cents cover only the remainder and stay bound wherever they go: a payee receives them as bound cents,
 // and anything bought with them is bound. Bound value is usable but never becomes transferable wealth.
 // Returns the bound cents used so callers can bind outputs or escrow.
 export async function money(q,from,to,n,memo,bound=null,escrow=null){
  let used=bound??0
  if(from){
-  const [r]=await q(`UPDATE players SET balance=balance-$2,bound=greatest(0,bound-$2)
+  const [r]=await q(`UPDATE players SET balance=balance-$2,bound=bound-greatest(0,$2-(balance-bound))
    WHERE id=$1 AND balance>=$2 RETURNING (SELECT bound FROM players WHERE id=$1)-bound AS used`,[from,n])
   check(r,'Insufficient funds')
   used=Number(r.used)
@@ -26,7 +26,7 @@ export async function money(q,from,to,n,memo,bound=null,escrow=null){
 }
 // Consume materials, bound units first. Returns true when any bound unit was used.
 export async function useMaterials(q,id,n,transferable=false){
- const [r]=await q(`UPDATE players SET materials=materials-$2,bound_materials=CASE WHEN $3 THEN bound_materials ELSE greatest(0,bound_materials-$2) END
+ const [r]=await q(`UPDATE players SET materials=materials-$2,bound_materials=CASE WHEN $3 THEN bound_materials ELSE bound_materials-greatest(0,$2-(materials-bound_materials)) END
   WHERE id=$1 AND materials>=$2 AND (NOT $3 OR materials-bound_materials>=$2) RETURNING (SELECT bound_materials FROM players WHERE id=$1)-bound_materials AS used`,[id,n,transferable])
  if(!r){
   const [b]=await q('SELECT materials>=$2 AS enough FROM players WHERE id=$1',[id,n])

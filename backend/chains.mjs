@@ -1,7 +1,7 @@
 import {check,uuid,money,issue,draw,useMaterials} from './economy.mjs'
 // Three chains. Salvage: dismantle owned parts into steel, rubber and electronics.
 // Drivetrain: steel + alloy into a Touring 6 gearbox, steel + electronics into an RS engine (Manufacturing 3).
-// Tires: rubber into Slide tires. Inputs are consumed bound-first and bind the output.
+// Tires: rubber into Slide tires. Earned inputs are consumed first; any bound input binds the output.
 export const resources=['steel','rubber','electronics']
 const yields={engine:{steel:3,electronics:1},gearbox:{steel:2},tires:{rubber:2}}
 export const recipes={
@@ -17,7 +17,7 @@ export async function add(q,id,resource,n,bound){
 }
 // transferable=true takes only earned units, for deliveries to another driver.
 export async function take(q,id,resource,n,transferable=false){
- const [r]=await q(`UPDATE stocks SET qty=qty-$3,bound=CASE WHEN $4 THEN bound ELSE greatest(0,bound-$3) END
+ const [r]=await q(`UPDATE stocks SET qty=qty-$3,bound=CASE WHEN $4 THEN bound ELSE bound-greatest(0,$3-(qty-bound)) END
   WHERE player=$1 AND resource=$2 AND qty>=$3 AND (NOT $4 OR qty-bound>=$3)
   RETURNING (SELECT bound FROM stocks WHERE player=$1 AND resource=$2)-bound AS used`,[id,resource,n,transferable])
  check(r,transferable?'Need '+n+' earned '+resource:'Need '+n+' '+resource)
