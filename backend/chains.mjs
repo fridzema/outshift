@@ -12,13 +12,15 @@ export const recipes={
 export async function gain(q,id,skill,n=1){
  await q('INSERT INTO skills VALUES($1,$2,$3) ON CONFLICT(player,skill) DO UPDATE SET points=skills.points+$3',[id,skill,n])
 }
-async function add(q,id,resource,n,bound){
+export async function add(q,id,resource,n,bound){
  await q('INSERT INTO stocks VALUES($1,$2,$3,$4) ON CONFLICT(player,resource) DO UPDATE SET qty=stocks.qty+$3,bound=stocks.bound+$4',[id,resource,n,bound?n:0])
 }
-async function take(q,id,resource,n){
- const [r]=await q(`UPDATE stocks SET qty=qty-$3,bound=greatest(0,bound-$3) WHERE player=$1 AND resource=$2 AND qty>=$3
-  RETURNING (SELECT bound FROM stocks WHERE player=$1 AND resource=$2)-bound AS used`,[id,resource,n])
- check(r,'Need '+n+' '+resource)
+// transferable=true takes only earned units, for deliveries to another driver.
+export async function take(q,id,resource,n,transferable=false){
+ const [r]=await q(`UPDATE stocks SET qty=qty-$3,bound=CASE WHEN $4 THEN bound ELSE greatest(0,bound-$3) END
+  WHERE player=$1 AND resource=$2 AND qty>=$3 AND (NOT $4 OR qty-bound>=$3)
+  RETURNING (SELECT bound FROM stocks WHERE player=$1 AND resource=$2)-bound AS used`,[id,resource,n,transferable])
+ check(r,transferable?'Need '+n+' earned '+resource:'Need '+n+' '+resource)
  return r.used>0
 }
 export async function chain(q,p,b){

@@ -1,6 +1,8 @@
 import {check,uuid,money,issue,useMaterials,draw} from './economy.mjs'
 import {contribute} from './community.mjs'
-import {gain} from './chains.mjs'
+import {gain,add,take} from './chains.mjs'
+const resources=['steel','rubber','electronics']
+const parts=['close6','tour6','rs','sport','slide','road','factory','stock6']
 
 // The caller holds the actor's row lock and owns the receipt transaction.
 export async function worksState(q,id){
@@ -48,8 +50,12 @@ export async function work(q,p,b){
   await money(q,id,null,12000,'Restore '+vehicle)
   await gain(q,id,'restoration',3)
  }else if(op==='commission'){
-  check(!(await q('SELECT id FROM alloy_orders WHERE owner=$1 AND settled_at IS NULL',[id])).length,'Close your active order first')
-  const [o]=await q('INSERT INTO alloy_orders(owner) VALUES($1) RETURNING id,price',[id])
+  // Defaults keep the original two-alloy $35 commission for older clients.
+  const item=b.item??'alloy',quantity=b.quantity??2,price=b.price??3500
+  check(['alloy',...resources,...parts].includes(item),'Unknown deliverable',400)
+  check(Number.isSafeInteger(quantity)&&quantity>=1&&quantity<=(parts.includes(item)?1:20)&&Number.isSafeInteger(price)&&price>=100&&price<=1000000,'Choose 1–20 units (one part) and $1–$10,000',400)
+  check((await q('SELECT count(*)::int n FROM alloy_orders WHERE owner=$1 AND settled_at IS NULL',[id]))[0].n<3,'Three open contracts at most')
+  const [o]=await q('INSERT INTO alloy_orders(owner,item,quantity,price) VALUES($1,$2,$3,$4) RETURNING id,price',[id,item,quantity,price])
   await q('UPDATE alloy_orders SET bound=$2 WHERE id=$1',[o.id,await money(q,id,null,o.price,'Escrow '+o.id,null,o.id)])
  }else{
   check(uuid(order))
@@ -60,8 +66,19 @@ export async function work(q,p,b){
    await q("UPDATE alloy_orders SET contractor=$2,status='accepted' WHERE id=$1",[order,id])
   }else if(op==='deliver'){
    check(o.contractor===id&&!o.expired)
-   await useMaterials(q,id,o.quantity,true)
-   await q('UPDATE players SET materials=materials+$2 WHERE id=$1',[o.owner,o.quantity])
+   // Only earned goods can be delivered; the deliverable is validated and moved before payment is released.
+   if(o.item==='alloy'){
+    await useMaterials(q,id,o.quantity,true)
+    await q('UPDATE players SET materials=materials+$2 WHERE id=$1',[o.owner,o.quantity])
+   }else if(resources.includes(o.item)){
+    await take(q,id,o.item,o.quantity,true)
+    await add(q,o.owner,o.item,o.quantity,false)
+   }else{
+    const [part]=await q(`SELECT id FROM assets WHERE owner=$1 AND model=$2 AND kind='component' AND vehicle IS NULL AND NOT consumed AND NOT bound
+     AND NOT EXISTS(SELECT FROM listings WHERE asset=assets.id AND status='open') ORDER BY hp DESC,id LIMIT 1 FOR UPDATE`,[id,o.item])
+    check(part,'Need an unlisted earned '+o.item+' in storage')
+    await q('UPDATE assets SET owner=$2,history=array_append(history,$3) WHERE id=$1',[part.id,o.owner,'Delivered under contract '+order])
+   }
    await money(q,null,id,o.price,'Fulfilled '+order,o.bound,order)
    await q("UPDATE alloy_orders SET status='delivered',settled_at=now() WHERE id=$1",[order])
    await contribute(q,id,'delivery')

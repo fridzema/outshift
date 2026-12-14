@@ -4,7 +4,7 @@ interface Asset {id:string; kind:string; model:string; slot?:string|null; bound?
 interface Snapshot {
   id:string; name:string; assets:Asset[]; materials:number
   jobs:{id:string;status:string;ready_at:string}[]
-  orders:{id:string;status:string;owner:string;contractor:string|null}[]
+  orders:{id:string;status:string;owner:string;contractor:string|null;item:string;quantity:number;price:number;deadline:string}[]
   crews:{id:string;name:string;founder:string;members:string[];size:number;open:boolean;score:number}[]
   crew:{id:string;name:string;open:boolean;role:'owner'|'officer'|'member';roster:{name:string;role:string}[];log:{kind:string;actor:string|null;subject:string|null;points:number}[]}|null
   invites:{id:string;name:string;by:string}[]
@@ -25,6 +25,8 @@ export function mountWorkshop(target:Element,s:Snapshot) {
   const cars=s.assets.filter(a=>a.kind==='vehicle'&&!a.listed)
   const member=s.crew
   const invitee=ref('')
+  const want=ref('steel'),qty=ref(3),pay=ref(60)
+  const parts=['close6','tour6','rs','sport','slide','road','factory','stock6']
   const roleName={owner:'Owner',officer:'Officer',member:'Member'}
   const running=s.jobs.filter(j=>j.status!=='collected')
   const app=createApp({
@@ -46,11 +48,17 @@ export function mountWorkshop(target:Element,s:Snapshot) {
           action('Buy project · $350','project')]),
         h('article',[caption('03   /   Procurement'),h('h2','Commission alloy'),
           h('p','Reserve $35 for another driver to supply two alloy. Cancel before acceptance for a refund.'),
-          action('Reserve $35','commission')])
+          action('Reserve $35','commission'),
+          h('details',[h('summary','Custom contract'),
+            h('select',{'aria-label':'Deliverable',value:want.value,onChange:(e:Event)=>{want.value=(e.target as HTMLSelectElement).value;if(parts.includes(want.value))qty.value=1}},
+              ['alloy','steel','rubber','electronics',...parts].map(k=>h('option',{value:k,selected:k===want.value},k))),
+            h('input',{type:'number','aria-label':'Quantity',min:1,max:parts.includes(want.value)?1:20,value:qty.value,onInput:(e:Event)=>qty.value=(e.target as HTMLInputElement).valueAsNumber}),
+            h('input',{type:'number','aria-label':'Payment in dollars',min:1,max:10000,value:pay.value,onInput:(e:Event)=>pay.value=(e.target as HTMLInputElement).valueAsNumber}),
+            action('Reserve $'+pay.value,'commission',{item:want.value,quantity:qty.value,price:Math.round(pay.value*100)},true)])])
       ]),
       bar('Supply board'),
       h('section',{class:'grid'},s.orders.length?s.orders.map(o=>h('article',[
-        caption(id(o.id)+'  /  '+o.status),h('h2','2 alloy   ·   $35'),
+        caption(id(o.id)+'  /  '+o.status+'  /  due '+new Date(o.deadline).toLocaleDateString()),h('h2',o.quantity+' '+o.item+'   ·   $'+(o.price/100).toFixed(0)),
         h('p',o.owner===s.id?'Your commission':o.contractor===s.id?'Assigned to you':'Driver commission'),
         h('div',{class:'actions'},[
           o.status==='open'&&o.owner!==s.id?action('Accept','accept',{order:o.id},true):null,

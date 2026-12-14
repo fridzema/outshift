@@ -64,7 +64,45 @@ try{
  assert.deepEqual([s.resources.steel.qty-before.steel.qty,s.resources.electronics.qty],[1,0])
  await act(P,'fabricate',{model:'nitro'},400)
  await act(P,'buyResource',{model:'gold'},400)
+ // Contracts: creator-chosen material and component deliverables, limits, races and escrow.
+ const [C,X,Y]=await Promise.all(['Client','Haul','Rival'].map(n=>api('register','',{name:n+Date.now()%1e6,password:uid(),native:true})))
+ await act(C,'commission',{item:'steel',quantity:21,price:500},400)
+ await act(C,'commission',{item:'rs',quantity:2,price:500},400)
+ await act(C,'commission',{item:'gold',quantity:1,price:500},400)
+ await act(C,'commission',{item:'steel',quantity:3,price:99},400)
+ let c=await act(C,'commission',{item:'steel',quantity:3,price:6000})
+ const steelOrder=c.orders.find(o=>o.owner===C.id&&o.item==='steel').id
+ c=await act(C,'commission',{item:'tour6',quantity:1,price:9000})
+ const partOrder=c.orders.find(o=>o.owner===C.id&&o.item==='tour6').id
+ await act(C,'commission',{})
+ await act(C,'commission',{},409)
+ // Two contractors race to accept; exactly one wins.
+ const won=await Promise.all([act(X,'accept',{order:steelOrder},0),act(Y,'accept',{order:steelOrder},0)])
+ assert.equal(won.filter(r=>!r.error).length,1)
+ const winner=won[0].error?Y:X
+ for(let i=0;i<3;i++)await act(winner,'buyResource',{model:'steel'})
+ assert.match((await act(winner,'deliver',{order:steelOrder},409)).error,/earned steel/)
+ await pool.query('UPDATE stocks SET bound=0 WHERE player=$1',[winner.id])
+ // Delivery races cancellation by the creator: one settlement only.
+ const raced=await Promise.all([act(winner,'deliver',{order:steelOrder},0),act(C,'cancelOrder',{order:steelOrder},0)])
+ assert.equal(raced.filter(r=>!r.error).length,1)
+ assert.equal((await api('state',C.token)).resources.steel.qty,3)
+ assert.equal((await act(winner,'deliver',{order:steelOrder},409)).error,'Order closed')
+ // Component contract moves the exact part with history.
+ await act(X===winner?Y:X,'accept',{order:partOrder})
+ const maker=X===winner?Y:X
+ await pool.query('UPDATE players SET materials=1,bound=0,bound_materials=0 WHERE id=$1',[maker.id])
+ for(let i=0;i<2;i++)await act(maker,'buyResource',{model:'steel'})
+ await pool.query('UPDATE stocks SET bound=0 WHERE player=$1',[maker.id])
+ const box=(await act(maker,'fabricate',{model:'tour6'})).assets.find(a=>a.model==='tour6')
+ assert.ok(!box.bound)
+ c=await act(maker,'deliver',{order:partOrder})
+ assert.ok(!c.assets.some(a=>a.id===box.id))
+ const got=(await api('state',C.token)).assets.find(a=>a.id===box.id)
+ assert.ok(got&&got.history.some(h=>h.startsWith('Delivered under contract')))
+ const esc=await pool.query("SELECT id FROM escrow_held WHERE held<>CASE WHEN settled_at IS NULL THEN price ELSE 0 END")
+ assert.equal(esc.rowCount,0)
  const bad=await pool.query('SELECT p.id FROM players p WHERE balance<>(SELECT sum(amount) FROM entries WHERE player=p.id)')
  assert.equal(bad.rowCount,0)
- console.log('CHAIN PASS salvage, tire and drivetrain chains, bound resource provenance, skill gate, atomic failure, wear yield, ledger')
+ console.log('CHAIN PASS salvage, tire and drivetrain chains, bound resource provenance, skill gate, atomic failure, wear yield, contract terms, accept race, deliver-cancel race, earned-only delivery, component contract, escrow, ledger')
 }finally{server.kill();await pool.query(`DROP SCHEMA ${schema} CASCADE`);await pool.end()}

@@ -348,7 +348,7 @@ func draw_phone(ui):
 			if not orders:ui.note("No supply orders.")
 			for order in orders:
 				var role="Buyer" if order.owner==snapshot.id else "Supplier" if order.contractor==snapshot.id else "Public"
-				ui.note("%s   /   2 alloy   •   %s"%[role,str(order.status).capitalize()])
+				ui.note("%s   /   %d %s   •   $%.0f   •   %s"%[role,order.get("quantity",2),order.get("item","alloy"),order.get("price",3500)/100.,str(order.status).capitalize()])
 			ui.section("CREWS")
 			for crew in snapshot.get("crews",[]):
 				ui.note("%s   •   %d members   /   %d pts"%[crew.name,crew.members.size(),crew.score])

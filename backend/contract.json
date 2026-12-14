@@ -57,7 +57,11 @@
     "restore": [
       "vehicle"
     ],
-    "commission": [],
+    "commission": [
+      "item",
+      "quantity",
+      "price"
+    ],
     "accept": [
       "order"
     ],
