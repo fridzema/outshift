@@ -51,10 +51,16 @@ try{
  assert.equal(new Set(ids).size,ids.length);assert.ok(!ids.includes(gone.id))
  for(const bad of ['after=xyz','sort=evil','min=-1','kind=secret','q='+'x'.repeat(41)])await api('market?'+bad,B.token,undefined,400)
  await api('market',undefined,undefined,401)
+ // Legacy snapshots are bounded: 501 open listings return 500 with truncated and a Deprecation header.
+ await pool.query(`INSERT INTO listings(seller,price) SELECT $1,5 FROM generate_series(1,440)`,[S.id])
+ const legacy=await fetch('http://127.0.0.1:4193/api/v1/state',{headers:{Authorization:'Bearer '+B.token}})
+ const ls=await legacy.json()
+ assert.equal(legacy.headers.get('deprecation'),'true')
+ assert.deepEqual([ls.listings.length,ls.truncated],[500,true])
  // Ledger history is chronological across pages.
  const h=[];next=null
  do{const r=await api('history'+(next?'?after='+next:''),S.token);h.push(...r.entries);next=r.next}while(next)
  assert.equal(h.length,(await pool.query('SELECT count(*)::int n FROM entries WHERE player=$1',[S.id])).rows[0].n)
  assert.ok(h.every((e,i)=>!i||new Date(e.time)<=new Date(h[i-1].time)))
- console.log('SEARCH PASS 61 listings over 3 pages by price and time, id tiebreaks, server filters, escaped wildcards, live removal and insertion, bad input, chronological ledger')
+ console.log('SEARCH PASS 61 listings over 3 pages by price and time, id tiebreaks, server filters, escaped wildcards, live removal and insertion, bad input, bounded legacy snapshot, chronological ledger')
 }finally{server.kill();await pool.query(`DROP SCHEMA ${schema} CASCADE`);await pool.end()}

@@ -26,3 +26,4 @@ Browser and Godot send X-Window: 1 for the initial snapshot and commands. The re
 * `GET /api/v1/history?after=` returns the caller's ledger entries by (time DESC, id DESC), 24 per page.
 * Cursors are opaque. Both routes are live views, not frozen snapshots: a row removed ahead of the cursor is skipped, a row inserted behind it is not returned, and no row is returned twice. A malformed cursor is a 400.
 * The legacy `page?kind=ledger` orders by UUID and is not chronological; prefer `history`.
+* Legacy `state` requests without `X-Window: 1` are deprecated: they return at most 500 root assets and 500 listings, set `truncated: true` when cut, and send `Deprecation: true`. Both shipped clients already send X-Window.
