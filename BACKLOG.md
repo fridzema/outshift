@@ -51,7 +51,8 @@ Collection windows are now used by both shipped clients. Legacy requests still a
 |P1|Three-driver vertical slice on PostgreSQL|Done|scenario.mjs (native part in online_test.gd)|
 |P1|Trigger-written provenance events, condition-based estimates|Done|scenario.mjs|
 |P1|Profiles, privacy, friends, blocking, reports; Vue Drivers page|Done|friends.mjs, smoke.mjs|
-|P1|First player-owned business (workshop taking restoration orders with contractor roles)|Next|-|
+|P1|Player workshop business: license, staff, bookings, escrowed fees, labour split|Done|workshop.mjs|
 |P1|More skill unlocks, valuation in market listings|Open|-|
 |P1|Native workshop operations through Godot; Vue migration of remaining routes|Open|-|
-|P2|Social garage room (built-in WebSockets), authoritative time trial|Open|needs P1 social permissions|
+|P2|Social garage room: admission tickets in Node, hand-written RFC 6455 room server, Godot WebSocketPeer, two headless clients|Next|social permissions done|
+|P2|Authoritative time trial|Open|-|
