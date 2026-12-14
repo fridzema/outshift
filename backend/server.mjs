@@ -15,7 +15,7 @@ try{
  await migration.query('BEGIN')
  await migration.query('CREATE TABLE IF NOT EXISTS migrations(version int PRIMARY KEY)')
  await migration.query('LOCK TABLE migrations IN EXCLUSIVE MODE')
- for(const [index,file] of ['schema.sql','works.sql'].entries()){
+ for(const [index,file] of ['schema.sql','works.sql','starter.sql'].entries()){
   if((await migration.query('INSERT INTO migrations VALUES($1) ON CONFLICT DO NOTHING',[index+1])).rowCount)
    await migration.query(fs.readFileSync(file,'utf8'))
  }
@@ -27,6 +27,7 @@ const derive=(pw,salt)=>promisify(scrypt)(pw,salt,64)
 app.disable('x-powered-by')
 app.use(express.static('public'),cookies(),express.json({limit:'8kb'}))
 app.use('/api',rateLimit({ message:{error:"Slow down"},limit:240,windowMs:60000}))
+app.use('/api/v1/register',rateLimit({message:{error:'Registration limit reached'},limit:Number(process.env.REGISTER_LIMIT||6),windowMs:3600000}))
 app.use(['/api/v1/login','/api/v1/register'],rateLimit({message:{error:"Slow down"},limit:30,windowMs:60000}))
 async function state(q,p,req){
  const paged=req.get('X-Window')==='1'
@@ -34,8 +35,8 @@ async function state(q,p,req){
  if(more)check(paged && req.method==='GET' && ['assets','listings'].includes(more) && uuid(after),'Bad cursor',400)
  const next={}
  const limit=paged?24:null
- const [user]=await q('SELECT id,name,revision,balance,xp,materials FROM players WHERE id=$1',[p])
- user.balance=Number(user.balance)
+ const [user]=await q('SELECT id,name,revision,balance,bound,xp,materials,bound_materials AS "boundMaterials" FROM players WHERE id=$1',[p])
+ user.balance=Number(user.balance);user.bound=Number(user.bound)
  // Page root assets, then fetch all children in the same snapshot.
  const roots=more==='listings'?[]:await q(`SELECT id FROM assets WHERE owner=$1 AND NOT consumed
    AND vehicle IS NULL AND ($2::uuid IS NULL OR id>$2) ORDER BY id LIMIT $3`,
@@ -81,7 +82,10 @@ app.all('/api/v1/:route',async(req,res)=>{
    if(route==='register'){
     ;[player]=await q('INSERT INTO players(name,hash) VALUES($1,$2) RETURNING id,name',[b.name,hash])
     await money(q,null,player.id,100000,'Starter allowance')
-    await issue(q,player,'vela')
+    // GRANT_POLICY=open restores the pre-Mission VI transferable starter for legacy trade fixtures only.
+    const bound=process.env.GRANT_POLICY!=='open'
+    if(bound)await q('UPDATE players SET bound=100000 WHERE id=$1',[player.id])
+    await issue(q,player,'vela',null,bound)
    }else [player]=await q('SELECT id,name FROM players WHERE lower(name)=lower($1) AND hash=$2',[b.name,hash])
    token=random()
    await q("INSERT INTO sessions VALUES($1,$2,$3,now()+interval '8 hours')",[digest(token),player.id,native])

@@ -9,3 +9,6 @@ Before internet exposure require TLS, origin and host allowlists, separate migra
 ## Mission V
 
 Pending commands are scoped by actor and stored without credentials. X-Actor detects a changed browser session. Native stores listing and command IDs. Receipt status requires authentication. The dropped-reply header works only under NODE_ENV=test. Ship no development cluster. Starter laundering remains possible. Require grant provenance, native scope restrictions and crew name moderation before opening registration.
+
+## Mission VI
+Starter laundering is narrowed by bound provenance (see ECONOMY.md) and an hourly per-IP registration limit. Never set GRANT_POLICY=open outside disposable test runs.

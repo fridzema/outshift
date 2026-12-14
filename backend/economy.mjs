@@ -8,15 +8,36 @@ export function check(ok,message='Unavailable',status=409){
  if(!ok) throw Object.assign(new Error(message),{status,public:true})
 }
 export const uuid=s=>typeof s==='string' && /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(s)
-export async function money(q,from,to,n,memo){
- if(from) check((await q('UPDATE players SET balance=balance-$2 WHERE id=$1 AND balance >= $2 RETURNING id',[from,n])).length,'Insufficient funds')
- if(to) await q('UPDATE players SET balance=balance+$2 WHERE id=$1',[to,n])
+// Starter-grant cents are spent first and stay bound wherever they go: a payee receives them as bound cents,
+// and anything bought with them is bound. Bound value is usable but never becomes transferable wealth.
+// Returns the bound cents used so callers can bind outputs or escrow.
+export async function money(q,from,to,n,memo,bound=null){
+ let used=bound??0
+ if(from){
+  const [r]=await q(`UPDATE players SET balance=balance-$2,bound=greatest(0,bound-$2)
+   WHERE id=$1 AND balance>=$2 RETURNING (SELECT bound FROM players WHERE id=$1)-bound AS used`,[from,n])
+  check(r,'Insufficient funds')
+  used=Number(r.used)
+ }
+ if(to) await q('UPDATE players SET balance=balance+$2,bound=bound+$3 WHERE id=$1',[to,n,Math.min(used,n)])
  await q('INSERT INTO transfers(payer,payee,amount,memo) VALUES($1,$2,$3,$4)',[from,to,n,memo])
+ return used
 }
-export async function issue(q,p,model,parent=null){
+// Consume materials, bound units first. Returns true when any bound unit was used.
+export async function useMaterials(q,id,n,transferable=false){
+ const [r]=await q(`UPDATE players SET materials=materials-$2,bound_materials=CASE WHEN $3 THEN bound_materials ELSE greatest(0,bound_materials-$2) END
+  WHERE id=$1 AND materials>=$2 AND (NOT $3 OR materials-bound_materials>=$2) RETURNING (SELECT bound_materials FROM players WHERE id=$1)-bound_materials AS used`,[id,n,transferable])
+ if(!r){
+  const [b]=await q('SELECT materials>=$2 AS enough FROM players WHERE id=$1',[id,n])
+  check(false,b?.enough?'Starter alloy stays with this account':'Need more alloy')
+ }
+ return r.used>0
+}
+export async function issue(q,p,model,parent=null,bound=false){
  const slot=slots[model]
- const [a]=await q('INSERT INTO assets(owner,kind,model,slot,vehicle,history) VALUES($1,$2,$3,$4,$5,ARRAY[$6::text]) RETURNING id',[p.id,slot?'component':'vehicle',model,slot,parent,'Issued to '+p.name])
- if(!slot) for(const key of ['factory','stock6','road']) await issue(q,p,key,a.id)
+ const [a]=await q('INSERT INTO assets(owner,kind,model,slot,vehicle,history,bound) VALUES($1,$2,$3,$4,$5,ARRAY[$6::text],$7) RETURNING id',[p.id,slot?'component':'vehicle',model,slot,parent,'Issued to '+p.name+(bound?' • starter grant':''),bound])
+ if(!slot) for(const key of ['factory','stock6','road']) await issue(q,p,key,a.id,bound)
+ return a
 }
 export async function act(q,p,b){
  const {key,op,asset,vehicle,price,model,listing}=b
@@ -42,15 +63,15 @@ export async function act(q,p,b){
  }
  if(op==='supply'||op==='craft'){
   check(typeof model==='string'&&Object.hasOwn(prices,model),'Unknown supply',400)
-  let cost=prices[model]
+  let cost=prices[model],bound=false
   if(op==='craft'){
    check(['sport','close6'].includes(model))
-   await stock(model==='sport'?-2:-3)
+   bound=await useMaterials(q,id,model==='sport'?2:3)
    cost=model==='sport'?500:1000
   }
-  await money(q,id,null,cost,op+' '+model)
-  if(model==='alloy') await stock(1)
-  else await issue(q,p,model)
+  bound=(await money(q,id,null,cost,op+' '+model))>0||bound
+  if(model==='alloy') await q('UPDATE players SET materials=materials+1,bound_materials=bound_materials+$2 WHERE id=$1',[id,bound?1:0])
+  else await issue(q,p,model,null,bound)
  }else if(op==='contract'){
   check((await q("SELECT xp FROM players WHERE id=$1",[id]))[0].xp<30,"Supply order fulfilled")
   const [part]=await q("SELECT id FROM assets WHERE owner=$1 AND NOT consumed AND vehicle IS NULL AND model='sport' AND NOT EXISTS(SELECT FROM listings WHERE asset=assets.id AND status='open') LIMIT 1",[id])
@@ -60,8 +81,12 @@ export async function act(q,p,b){
   await q('UPDATE players SET xp=xp+10 WHERE id=$1',[id])
  }else if(op==='list'){
   check(Number.isSafeInteger(price)&&price>=1&&price<=10000000,'Invalid cents',400)
-  if(asset==='alloy')await stock(-1)
-  else check(!(await owned(asset)).vehicle,'Remove installed part first')
+  if(asset==='alloy')await useMaterials(q,id,1,true)
+  else{
+   const a=await owned(asset)
+   check(!a.vehicle,'Remove installed part first')
+   check(!(await q('SELECT id FROM assets WHERE (id=$1 OR vehicle=$1) AND bound AND NOT consumed',[asset])).length,'Starter-grant items cannot be sold to other drivers')
+  }
   await q('INSERT INTO listings(seller,asset,price) VALUES($1,$2,$3)',[id,asset==='alloy'?null:asset,price])
  }else if(op==='install'||op==='remove'){
   const a=await owned(asset)

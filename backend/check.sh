@@ -3,6 +3,9 @@ set -euo pipefail
 cd "$(dirname "$0")"
 for f in *.mjs public/*.js; do node --check "$f"; done
 npm run build
+node provenance.mjs
+export REGISTER_LIMIT=1000
+export GRANT_POLICY=open # legacy trade fixtures predate starter provenance
 node test.mjs
 node living.mjs
 export PGOPTIONS="-c search_path=browser_$(openssl rand -hex 8)"
