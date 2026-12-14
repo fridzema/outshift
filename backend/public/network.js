@@ -104,7 +104,7 @@ function garage() {
   return title('Fleet registry','Garage')+`<div class="grid">${cars().map(car=>{
     const installed=parts().filter(p=>p.vehicle===car.id)
     return `<article>${image(car.model)}<div class="row"><small>VIN / ${short(car.id)}</small><span class="tag">${car.listed?'Reserved':'Owned'}</span></div>
-      <h2>${label(car.model)}</h2><p>${car.km} km · ${car.hp}% condition · ${cash(car.value)}</p>
+      <h2>${label(car.model)}</h2><p>${car.km} km · ${car.hp}% condition · est. ${cash(car.value)}</p>
       ${installed.map(p=>`<div class="row"><span>${label(p.model)} · ${p.hp}%</span>${car.listed?'':action('Remove','remove',{asset:p.id})}</div>`).join('')}
       <div class="actions"><a href="#inventory" class="link">Manage parts →</a></div>
       ${history(car)}${car.listed?'':offer(car.id)}</article>`
@@ -123,7 +123,7 @@ function inventory() {
     <div class="grid">${available.map(p=>{
       const fits=cars().filter(c=>!c.listed && (p.model!=='rs' || c.model==='kestrel'))
       return `<article><small>${short(p.id)} / ${p.listed?'Reserved':'Stored'}</small><h2>${label(p.model)}</h2>
-        <p>${p.hp}% condition · ${cash(p.value)}</p>
+        <p>${p.hp}% condition · est. ${cash(p.value)}</p>
         ${p.listed?'<a class="link" href="#market">Manage listing</a>':(fits.length?`<form class="actions" data-install="${p.id}"><select aria-label="Target vehicle">${fits.map(c=>`<option value="${c.id}">${label(c.model)} · ${short(c.id)}</option>`).join('')}</select><button>Install</button></form>`:empty('No compatible car available.'))+offer(p.id)}
         ${history(p)}</article>`
     }).join('') || empty('Craft or buy a part to start building.')}</div>`

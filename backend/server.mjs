@@ -8,7 +8,7 @@ import {randomBytes,createHash,scrypt,timingSafeEqual} from 'node:crypto'
 import {promisify} from 'node:util'
 import fs from 'node:fs'
 import pg from 'pg'
-import {prices,check,uuid,money,issue,act,priced} from './economy.mjs'
+import {check,uuid,money,issue,act,priced} from './economy.mjs'
 const app=express(), port=Number(process.env.PORT||4177)
 const db=new pg.Pool(process.env.DATABASE_URL?{connectionString:process.env.DATABASE_URL}:{host:'127.0.0.1',port:55437,user:'postgres',database:'postgres',password:fs.readFileSync('.data/key','utf8')})
 const migration=await db.connect()
@@ -16,7 +16,7 @@ try{
  await migration.query('BEGIN')
  await migration.query('CREATE TABLE IF NOT EXISTS migrations(version int PRIMARY KEY)')
  await migration.query('LOCK TABLE migrations IN EXCLUSIVE MODE')
- for(const [index,file] of ['schema.sql','works.sql','starter.sql','supply.sql','crews.sql','market.sql','escrow.sql','chains.sql','contracts.sql',...(process.env.NODE_ENV!=='production'&&process.env.MIGRATION_EXTRA?[process.env.MIGRATION_EXTRA]:[])].entries()){
+ for(const [index,file] of ['schema.sql','works.sql','starter.sql','supply.sql','crews.sql','market.sql','escrow.sql','chains.sql','contracts.sql','provenance.sql',...(process.env.NODE_ENV!=='production'&&process.env.MIGRATION_EXTRA?[process.env.MIGRATION_EXTRA]:[])].entries()){
   if((await migration.query('INSERT INTO migrations VALUES($1) ON CONFLICT DO NOTHING',[index+1])).rowCount)
    await migration.query(fs.readFileSync(file,'utf8'))
  }
@@ -45,9 +45,9 @@ async function state(q,p,req){
    AND vehicle IS NULL AND ($2::uuid IS NULL OR id>$2) ORDER BY id LIMIT $3`,
    [p,more==='assets'?after:null,limit+1])
  if(roots.length>limit){roots.pop();if(paged)next.assets=roots.at(-1).id;else truncated=true}
- const assets=roots.length?await q(`SELECT a.*,EXISTS(SELECT FROM listings WHERE asset IN(a.id,a.vehicle) AND status='open') AS listed
+ const assets=roots.length?await q(`SELECT a.*,estimate(a.model,a.hp,a.km) own,EXISTS(SELECT FROM listings WHERE asset IN(a.id,a.vehicle) AND status='open') AS listed
    FROM assets a WHERE owner=$1 AND NOT consumed AND coalesce(vehicle,id)=ANY($2::uuid[]) ORDER BY id`,[p,roots.map(a=>a.id)]):[]
- for(const a of assets)a.value=prices[a.model]
+ value(assets)
  const listings=more==='assets'?[]:await q(`SELECT l.id,l.price,l.asset,u.name AS seller,coalesce(a.kind,'material') kind,
    coalesce(a.model,'alloy') model,coalesce(a.hp,100) hp,coalesce(a.km,0) km,coalesce(a.history,'{}') history
    FROM listings l JOIN players u ON u.id=l.seller LEFT JOIN assets a ON a.id=l.asset
@@ -56,7 +56,7 @@ async function state(q,p,req){
  if(more)return {version:1,id:p,revision:user.revision,more,after,next,assets,listings}
  const totals=await q("SELECT model,count(*)::int n FROM assets WHERE owner=$1 AND NOT consumed GROUP BY model",[p])
  user.fleetSize=totals.reduce((n,a)=>n+(['vela','atlas','kestrel'].includes(a.model)?a.n:0),0)
- user.assetValue=totals.reduce((n,a)=>n+prices[a.model]*a.n,0)
+ user.assetValue=Number((await q('SELECT coalesce(sum(estimate(model,hp,km)),0) v FROM assets WHERE owner=$1 AND NOT consumed',[p]))[0].v)
  const ledger=await q('SELECT id,amount,memo,time FROM entries WHERE player=$1 ORDER BY time DESC,id DESC LIMIT 100',[p])
  const players=await q("SELECT name,xp,ARRAY(SELECT model FROM assets a JOIN showcases s ON s.vehicle=a.id AND s.player=u.id WHERE a.owner=u.id) cars FROM players u ORDER BY name LIMIT 50")
  const dealer=await q(`SELECT model,stock,cap,per_hour AS "perHour",${priced} AS price,base FROM (SELECT model,base,cap,per_hour,least(cap,stock+floor(extract(epoch FROM now()-updated_at)/3600*per_hour)::int) stock FROM supply) s ORDER BY model`)
@@ -73,6 +73,12 @@ function decode(c){
  return v
 }
 const PAGE=24
+// Estimated value: condition- and mileage-scaled, vehicles include installed parts. Labels only; never settles.
+function value(assets){
+ for(const a of assets)a.value=Number(a.own)
+ for(const a of assets)if(a.kind==='vehicle')a.value+=assets.filter(c=>c.vehicle===a.id).reduce((n,c)=>n+Number(c.own),0)
+ for(const a of assets){a.estimate=true;delete a.own}
+}
 async function search(q,{q:text='',kind='all',min,max,sort='new',after}){
  check(typeof text==='string'&&text.length<=40&&['all','vehicle','component','material'].includes(kind)&&['new','price'].includes(sort),'Bad search',400)
  const cents=v=>{if(v===undefined)return null;const n=Number(v);check(Number.isSafeInteger(n)&&n>=0&&n<=10000000,'Bad price',400);return n}
@@ -92,6 +98,21 @@ async function search(q,{q:text='',kind='all',min,max,sort='new',after}){
  const last=rows.at(-1)
  return {version:1,live:true,listings:rows,next:more?encode([sort==='price'?last.price:last.at,last.id]):null}
 }
+// Public provenance for a vehicle bundle or part. Names only, never balances.
+async function provenance(q,{asset,after}){
+ check(uuid(asset),'Bad asset',400)
+ const cur=decode(after)
+ if(cur)check(!isNaN(Date.parse(cur[0])),'Bad cursor',400)
+ const rows=await q(`SELECT e.id,e.kind,e.op,e.time,e.time::text at,e.detail,x.model,x.id AS part,u.name AS owner,w.name AS actor
+  FROM asset_events e JOIN assets x ON x.id=e.asset LEFT JOIN players u ON u.id=e.owner LEFT JOIN players w ON w.id=e.actor
+  WHERE (e.asset=$1 OR (e.detail->>'vehicle')::uuid=$1) AND ($2::timestamptz IS NULL OR (e.time,e.id)<($2::timestamptz,$3::uuid))
+  ORDER BY e.time DESC,e.id DESC LIMIT ${PAGE+1}`,[asset,cur?.[0]??null,cur?.[1]??null])
+ const more=rows.length>PAGE
+ if(more)rows.pop()
+ const next=more?encode([rows.at(-1).at,rows.at(-1).id]):null
+ for(const r of rows)delete r.at
+ return {version:1,live:true,asset,events:rows,next}
+}
 async function history(q,player,{after}){
  const cur=decode(after)
  if(cur)check(!isNaN(Date.parse(cur[0])),'Bad cursor',400)
@@ -105,7 +126,7 @@ async function history(q,player,{after}){
 app.all('/api/v1/:route',async(req,res)=>{
  res.set('Cache-Control','no-store')
  const route=req.params.route,b=req.body
- check(req.method==='GET'?['state','receipt','page','market','history'].includes(route):req.method==='POST'&&['login','logout','register','action'].includes(route)&&req.get('X-Outshift')==='1'&&req.is('json')&&b,'Bad request',400)
+ check(req.method==='GET'?['state','receipt','page','market','history','provenance'].includes(route):req.method==='POST'&&['login','logout','register','action'].includes(route)&&req.get('X-Outshift')==='1'&&req.is('json')&&b,'Bad request',400)
  const login=['login','register'].includes(route)
  let hash
  if(login){
@@ -145,8 +166,8 @@ app.all('/api/v1/:route',async(req,res)=>{
   if(route==='state'&&req.query.vehicle){
    const vin=req.query.vehicle
    check(uuid(vin))
-   const assets=await q("SELECT a.*,EXISTS(SELECT FROM listings WHERE asset IN(a.id,a.vehicle) AND status='open') AS listed FROM assets a WHERE owner=$1 AND NOT consumed AND (id=$2 OR vehicle=$2) ORDER BY id",[player.id,vin])
-   for(const a of assets)a.value=prices[a.model]
+   const assets=await q("SELECT a.*,estimate(a.model,a.hp,a.km) own,EXISTS(SELECT FROM listings WHERE asset IN(a.id,a.vehicle) AND status='open') AS listed FROM assets a WHERE owner=$1 AND NOT consumed AND (id=$2 OR vehicle=$2) ORDER BY id",[player.id,vin])
+   value(assets)
    result={version:1,vehicle:vin,assets}
   }else if(route==='receipt'){
    const key=req.query.key
@@ -162,6 +183,7 @@ app.all('/api/v1/:route',async(req,res)=>{
    result={rows:rows.slice(0,25),next:rows.length>25?rows[24].id:null}
   }else if(route==='market')result=await search(q,req.query)
   else if(route==='history')result=await history(q,player.id,req.query)
+  else if(route==='provenance')result=await provenance(q,req.query)
   else{
    if(route==='state'&&req.get('X-Window')!=='1')res.set('Deprecation','true')
    result=route==='logout'?{ok:true}:await state(q,player.id,req)

@@ -85,6 +85,19 @@ try{
  assert.ok(view.shows.some(s=>s.id===kestrel.id&&s.hp===92))
  for(const p of view.players)assert.deepEqual(Object.keys(p).sort(),['cars','name','xp'])
  assert.ok(!JSON.stringify(view.shows).includes('balance'))
+ // Structured provenance: the gearbox's life across three owners, and the restored car's estimate.
+ const gear=(await api('provenance?asset='+boxes[0].id,A.token)).events.map(e=>e.kind).reverse()
+ assert.deepEqual(gear.filter(k=>k!=='transferred'),['created','installed'])
+ assert.ok(gear.filter(k=>k==='transferred').length>=1)
+ const life=(await api('provenance?asset='+kestrel.id,C.token)).events
+ assert.ok(life.some(e=>e.kind==='restored'&&e.detail.from===36&&e.detail.to===92&&e.actor===B.name&&e.op==='restore'))
+ assert.ok(life.some(e=>e.kind==='installed'&&e.part===boxes[0].id&&e.op==='install'))
+ assert.ok(!JSON.stringify(life).includes('balance'))
+ const est=(await read(B)).assets.find(x=>x.id===kestrel.id)
+ const parts=(await read(B)).assets.filter(x=>x.vehicle===kestrel.id).reduce((n,x)=>n+x.value,0)
+ assert.ok(est.estimate&&est.value>parts)
+ assert.equal(est.value-parts,Math.round(80000*(0.25+0.75*0.92)*Math.max(0.4,1-184252/400000)))
+ await api('provenance?asset=nope',A.token,undefined,400)
  // Reconcile: wallets equal ledgers, escrow held matches, every part is owned with its vehicle, receipts settled once.
  assert.equal((await sql('SELECT id FROM players p WHERE balance<>(SELECT coalesce(sum(amount),0) FROM entries WHERE player=p.id) OR bound>balance')).length,0)
  assert.equal((await sql('SELECT id FROM escrow_held WHERE held<>CASE WHEN settled_at IS NULL THEN price ELSE 0 END')).length,0)
@@ -94,5 +107,5 @@ try{
  const skills=Object.fromEntries((await sql('SELECT p.name,array_agg(s.skill ORDER BY s.skill) k FROM skills s JOIN players p ON p.id=s.player GROUP BY p.name')).map(r=>[r.name,r.k]))
  assert.deepEqual([skills[A.name],skills[B.name]],[['manufacturing','trading'],['restoration']])
  assert.ok(skills[C.name].includes('logistics'))
- console.log('SLICE PASS onboarding, press across restart collected once, competing purchase, install, restoration under VIN, rubber contract, dropped reply recovered once, crew events, public showcase, private balances, ledger, escrow, bundles, skills')
+ console.log('SLICE PASS onboarding, press across restart collected once, competing purchase, install, restoration under VIN, rubber contract, dropped reply recovered once, crew events, structured provenance, condition estimate, public showcase, private balances, ledger, escrow, bundles, skills')
 }finally{await stop().catch(()=>{});await pool.query(`DROP SCHEMA ${schema} CASCADE`);await pool.end()}

@@ -63,6 +63,7 @@ export async function act(q,p,b){
  await q('SELECT id FROM players WHERE id=ANY($1) ORDER BY id FOR UPDATE',[affected])
  await q('UPDATE players SET revision=revision+1 WHERE id=ANY($1)',[affected])
  await q('INSERT INTO receipts SELECT id,$2,$3,revision,now() FROM players WHERE id=$1',[id,key,b])
+ await q("SELECT set_config('outshift.op',$1,true),set_config('outshift.actor',$2,true)",[op,id])
  if(['found','join','leave','showcase','hide','invite','decline','policy','promote','demote','kick','transfer'].includes(op))return community(q,p,b)
  if(['buyResource','dismantle','fabricate'].includes(op))return chain(q,p,b)
  if(['manufacture','collect','project','restore','commission','accept','deliver','cancelOrder'].includes(op))return work(q,p,b)
